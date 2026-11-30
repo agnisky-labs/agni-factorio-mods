@@ -104,21 +104,76 @@ script.on_load(function()
   if storage.place_crate_for then watch_ticks(true) end
 end)
 
--- "Harness Roboport needs no fuel": the roboport doesn't refuel itself (data.lua), so it is kept charged here, every
--- second, for each player wearing the harness (LuaEquipment.energy is writable). It charges robots at 2MW at most (4
--- spots at 500kW), so its 10MJ store doesn't run out in between. A startup setting is the same for every player and
--- every load, so registering on it needs nothing in on_load.
-local function top_up()
+-- Every second, for each player wearing the harness with the Harness Roboport in it:
+-- - Normally, the fuel slot is topped up to REFILL_TO pieces of the fuel in it, from the character's inventory. The
+--   burner takes no fuel by itself (data.lua), so the player chooses the fuel: a fuel the player didn't put in the slot is
+--   never taken, and taking the fuel out of the slot stops it.
+-- - With "Harness Roboport needs no fuel", the store gets what the burner would give in a second (POWER, data.lua's
+--   `power`), so the charging is the same as with fuel (LuaEquipment.energy is writable).
+local REFILL_TO = 5
+local POWER = 250e3 -- W, as roboport.power in data.lua
+
+-- The fuel to top up and what to remember for the next second, from the slot, the burner and what was remembered
+-- (storage.fuel_seen[player], one harness per player): { count = n } after a check, or { stopped = energy } once the
+-- player took the fuel out.
+-- A slot with fuel in it is that fuel. An empty slot was emptied either by the burner taking the last piece to burn, or
+-- by the player taking the fuel out. The burner takes one piece at a time, and only when the one burning runs out, so:
+-- - The burner took the last piece when the slot held one at the last check, or was never seen with fuel (a single
+--   piece put in an idle burner is taken at once), and the piece burning has no more than a second of POWER gone from
+--   it (LuaBurner.currently_burning, .remaining_burning_fuel; LuaItemPrototype.fuel_value).
+-- - Otherwise the player took the fuel out: stopped, remembering the energy left in the piece burning. A burner with a
+--   full store pauses, so that piece can look just started for a long time; it stays stopped until a new piece is
+--   burning (more energy left than remembered: a new piece starts full) or the player puts fuel in the slot.
+local function chosen_fuel(burner, seen)
+  local slot = burner.inventory[1]
+  if slot.valid_for_read then return {name = slot.name, quality = slot.quality.name} end
+  local burning = burner.currently_burning
+  local remaining = burning and burner.remaining_burning_fuel or 0
+  local just_started = burning and remaining >= burning.name.fuel_value - POWER
+  local took_out
+  if seen and seen.stopped then
+    took_out = not (just_started and remaining > seen.stopped)
+  else
+    took_out = (seen and seen.count > 1) or not just_started
+  end
+  if took_out then return nil, {stopped = remaining} end
+  return {name = burning.name.name, quality = burning.quality.name}
+end
+
+local function refuel(player_index, character, burner)
+  storage.fuel_seen = storage.fuel_seen or {}
+  local fuel, stopped = chosen_fuel(burner, storage.fuel_seen[player_index])
+  if stopped then
+    storage.fuel_seen[player_index] = stopped
+    return
+  end
+  local slot = burner.inventory[1]
+  local count = slot.valid_for_read and slot.count or 0
+  local main = character.get_main_inventory()
+  if main and count < REFILL_TO then
+    local taken = main.remove{name = fuel.name, quality = fuel.quality, count = REFILL_TO - count}
+    if taken > 0 then count = count + burner.inventory.insert{name = fuel.name, quality = fuel.quality, count = taken} end
+  end
+  storage.fuel_seen[player_index] = {count = count}
+end
+
+local function each_second()
   for _, player in pairs(game.players) do
     local character = player.character
     local armor = character and character.get_inventory(defines.inventory.character_armor)
     local stack = armor and armor[1]
     local grid = stack and stack.valid_for_read and stack.grid
     local roboport = grid and grid.find(ROBOPORT)
-    if roboport then roboport.energy = roboport.max_energy end
+    if roboport then
+      if NO_FUEL then
+        roboport.energy = math.min(roboport.max_energy, roboport.energy + POWER)
+      elseif roboport.burner then
+        refuel(player.index, character, roboport.burner)
+      end
+    end
   end
 end
-if NO_FUEL then script.on_nth_tick(60, top_up) end
+script.on_nth_tick(60, each_second)
 
 -- The crash site can be turned off after on_init, by the scenario or another mod, so it is checked here.
 script.on_event(defines.events.on_player_created, function(event)

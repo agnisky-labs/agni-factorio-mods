@@ -11,7 +11,7 @@ local CATEGORY = "edk-harness"
 local GRID = "edk-harness-grid"
 local CRATE = "edk-supply-crate"
 
--- "Harness Roboport needs no fuel": control.lua keeps the roboport charged, and it doesn't take fuel from the inventory.
+-- "Harness Roboport needs no fuel": control.lua charges the roboport as its burner would, with no fuel.
 local NO_FUEL = settings.startup["edk-no-fuel"].value
 
 -- Icons and the roboport's sprite in the grid are tinted, so they can be told from the vanilla ones (IconData.tint,
@@ -56,23 +56,24 @@ harness.factoriopedia_simulation = nil
 harness.order = (light_armor.order or "") .. "-z[" .. HARNESS .. "]"
 
 -- Fuelled directly instead of from the grid (RoboportEquipmentPrototype.burner); `power` is then mandatory, and is the
--- most energy the burner gives per tick. energy_source stays required on every equipment, and sets the 10 MJ store.
+-- most energy the burner gives: it refills the store at 250kW. energy_source stays required on every equipment, and sets
+-- the 40MJ store: about 16 robots' worth of fast charging after a rest, then charging slows to what the burner gives.
+-- Robots launch once the store holds 1MJ (spawn_minimum, by default 20% of the store).
 -- Against the personal roboport: more robots and charging spots, a shorter range, slower charging.
 local roboport = copy(roboport_equipment)
 roboport.name = ROBOPORT
 roboport.take_result = ROBOPORT
 roboport.categories = {CATEGORY}
 roboport.sprite.tint = TINT
-roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_inventory_size = 1}
--- With "needs no fuel", the burner never has fuel, so it must neither take fuel from the inventory
--- (BurnerEnergySource.auto_refuel, default true) nor show the "no fuel" icon (BaseEnergySource.render_no_power_icon:
--- "Also applies to the 'no fuel' icon when using burner energy sources", default true).
-if NO_FUEL then
-  roboport.burner.auto_refuel = false
-  roboport.burner.render_no_power_icon = false
-end
-roboport.power = "1MW"
-roboport.energy_source.buffer_capacity = "10MJ"
+-- The burner never takes fuel from the inventory by itself (BurnerEnergySource.auto_refuel, default true): the player
+-- puts the fuel they choose in its slot, and control.lua tops it up with the same fuel.
+roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_inventory_size = 1, auto_refuel = false}
+-- With "needs no fuel" the burner never has fuel, so it doesn't show the "no fuel" icon (BaseEnergySource
+-- .render_no_power_icon: "Also applies to the 'no fuel' icon when using burner energy sources", default true).
+if NO_FUEL then roboport.burner.render_no_power_icon = false end
+roboport.power = "250kW"
+roboport.energy_source.buffer_capacity = "40MJ"
+roboport.spawn_minimum = "1MJ"
 roboport.robot_limit = 50
 roboport.charging_station_count = 4
 roboport.charging_energy = "500kW"

@@ -21,18 +21,16 @@ test('"Harness Roboport needs no fuel" is a startup setting, off by default', ()
   assert.equal(setting.default_value, false);
 });
 
-test('"needs no fuel" off: the roboport refuels itself and shows the "no fuel" icon (both left at their default, true)', () => {
+test('"needs no fuel" off: the "no fuel" icon shows (render_no_power_icon left at its default, true)', () => {
   const { burner } = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
-  assert.equal(burner.auto_refuel, undefined);
   assert.equal(burner.render_no_power_icon, undefined);
 });
 
-test('"needs no fuel" on: no fuel taken from the inventory, no "no fuel" icon, and otherwise the same', () => {
+test('"needs no fuel" on: no "no fuel" icon, and otherwise the same', () => {
   const off = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
   const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw['roboport-equipment']['edk-harness-roboport'];
-  assert.equal(on.burner.auto_refuel, false);
   assert.equal(on.burner.render_no_power_icon, false);
-  const without = (r) => ({ ...r, burner: { ...r.burner, auto_refuel: undefined, render_no_power_icon: undefined } });
+  const without = (r) => ({ ...r, burner: { ...r.burner, render_no_power_icon: undefined } });
   assert.deepEqual(without(on), without(off));
 });
 
@@ -124,9 +122,11 @@ for (const [variant, mods] of Object.entries(MODS)) {
     test('the Harness Roboport fits only the harness grid, burns fuel, and holds 50 robots', () => {
       assert.deepEqual(roboport.categories, ['edk-harness']);
       assert.equal(roboport.take_result, 'edk-harness-roboport');
-      assert.deepEqual(roboport.burner, { type: 'burner', fuel_categories: ['chemical'], fuel_inventory_size: 1 });
-      assert.equal(roboport.power, '1MW');
-      assert.equal(roboport.energy_source.buffer_capacity, '10MJ');
+      // auto_refuel off: the burner never takes fuel by itself; control.lua tops up the fuel the player put in its slot.
+      assert.deepEqual(roboport.burner, { type: 'burner', fuel_categories: ['chemical'], fuel_inventory_size: 1, auto_refuel: false });
+      assert.equal(roboport.power, '250kW');
+      assert.equal(roboport.energy_source.buffer_capacity, '40MJ');
+      assert.equal(roboport.spawn_minimum, '1MJ');
       assert.equal(roboport.robot_limit, 50);
       assert.equal(roboport.charging_station_count, 4);
       assert.equal(roboport.charging_energy, '500kW');

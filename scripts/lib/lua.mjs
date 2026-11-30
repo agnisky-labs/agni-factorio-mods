@@ -237,7 +237,9 @@ script = {
 }
 
 prototypes = { item = {}, entity = {} }
-for _, name in ipairs(world.items or {}) do prototypes.item[name] = { name = name } end
+for _, name in ipairs(world.items or {}) do
+  prototypes.item[name] = { name = name, fuel_value = (world.fuel_values or {})[name] or 0 }
+end
 for _, name in ipairs(world.entities or {}) do prototypes.entity[name] = { name = name } end
 
 world.spilled = world.spilled or {}
@@ -290,8 +292,69 @@ function surface.create_entity(params)
   return crate
 end
 
+-- Items as a list of { name, quality, count } (quality defaults to "normal"), with insert and remove as on LuaInventory.
+local function items_inventory(list)
+  local function find(name, quality)
+    for _, item in ipairs(list) do
+      if item.name == name and (item.quality or "normal") == (quality or "normal") then return item end
+    end
+  end
+  return {
+    insert = function(stack)
+      local item = find(stack.name, stack.quality)
+      if not item then
+        item = { name = stack.name, quality = stack.quality or "normal", count = 0 }
+        list[#list + 1] = item
+      end
+      item.count = item.count + (stack.count or 1)
+      return stack.count or 1
+    end,
+    remove = function(stack)
+      local item = find(stack.name, stack.quality)
+      if not item then return 0 end
+      local count = math.min(item.count, stack.count or 1)
+      item.count = item.count - count
+      return count
+    end,
+  }
+end
+
+-- A burner's one fuel slot: data.slot is { name, quality, count } or absent (empty). Slot [1] reads like a
+-- LuaItemStack (valid_for_read, name, quality.name, count); insert adds to it.
+local function fuel_inventory(data)
+  local stack = setmetatable({}, { __index = function(_, key)
+    local slot = data.slot
+    if key == "valid_for_read" then return slot ~= nil and slot.count > 0 end
+    if not slot then return nil end
+    if key == "quality" then return { name = slot.quality or "normal" } end
+    return slot[key]
+  end })
+  local fuel = {
+    [1] = stack,
+    insert = function(item)
+      if data.slot and (data.slot.name ~= item.name or (data.slot.quality or "normal") ~= (item.quality or "normal")) then return 0 end
+      data.slot = data.slot or { name = item.name, quality = item.quality or "normal", count = 0 }
+      data.slot.count = data.slot.count + (item.count or 1)
+      return item.count or 1
+    end,
+  }
+  return fuel
+end
+
+-- A burner: its fuel slot (above), and data.burning, { name, quality, remaining } or absent, as currently_burning
+-- ({ name = item prototype, quality = { name } }) and remaining_burning_fuel.
+local function burner(data)
+  local burning = data.burning
+  return {
+    inventory = fuel_inventory(data),
+    currently_burning = burning and { name = prototypes.item[burning.name], quality = { name = burning.quality or "normal" } },
+    remaining_burning_fuel = burning and burning.remaining or 0,
+  }
+end
+
 -- A player's character, when data.character is set: its armor slot holds data.character.armor, whose grid is a list
--- of equipment { name, energy, max_energy } (energy is written back to the list).
+-- of equipment { name, energy, max_energy, burner? } (energy is written back to the list), and data.character.pockets
+-- is its main inventory, as a list of { name, quality, count }.
 local function character(data)
   local armor = data.armor
   local stack = { valid_for_read = armor ~= nil }
@@ -299,17 +362,26 @@ local function character(data)
     stack.grid = {
       find = function(name)
         for _, equipment in ipairs(armor.grid or {}) do
-          if equipment.name == name then return equipment end
+          if equipment.name == name then
+            if equipment.burner then
+              local fuel = burner(equipment.burner)
+              return setmetatable({ burner = fuel }, { __index = equipment, __newindex = equipment })
+            end
+            return equipment
+          end
         end
         return nil
       end,
     }
   end
+  data.pockets = data.pockets or {}
+  local main = items_inventory(data.pockets)
   return {
     get_inventory = function(inventory)
       if inventory ~= "character_armor" then return nil end
       return { stack }
     end,
+    get_main_inventory = function() return main end,
   }
 end
 
@@ -363,6 +435,15 @@ function __fire(name, event)
     for key, value in pairs(event) do world.freeplay[key] = value end
     return
   end
+  -- "set" with { path = { keys... }, value }: changes the world between events. Numbers are made integers, so
+  -- 1 from JS (a float) indexes the array part.
+  if name == "set" then
+    local target = world
+    local key = function(k) return type(k) == "number" and math.floor(k) or k end
+    for i = 1, #event.path - 1 do target = target[key(event.path[i])] end
+    target[key(event.path[#event.path])] = event.value
+    return
+  end
   event = event or {}
   if name == "on_nth_tick" then
     local handler = handlers["nth_tick " .. math.floor(event.nth_tick)]
@@ -378,9 +459,12 @@ end
 /**
  * Runs a mod's control.lua against the mock runtime, then fires `events` in order: [name, event?], where name is 'on_init',
  * an event name ('on_player_created' with { player_index }, 'on_tick', 'on_nth_tick' with { nth_tick }), 'set freeplay'
- * with fields to change in freeplay's state, or 'save and load'. `world` sets the game: { settings: { startup setting:
- * value }, items: [item names], entities: [entity names], players: [{ space, character: { armor: { grid: [{ name, energy,
- * max_energy }] } } }] (there from the start), joining: (the same, for players on_player_created adds, by index), ship (freeplay's crashed ship
+ * with fields to change in freeplay's state, 'set' with { path, value } to change anything in the world (path as Lua
+ * keys, so arrays from 1), or 'save and load'. `world` sets the game: { settings: { startup setting:
+ * value }, items: [item names], fuel_values: { item: joules }, entities: [entity names], players: [{ space, character:
+ * { pockets: [{ name, quality, count }], armor: { grid: [{ name, energy, max_energy, burner: { slot: { name, quality,
+ * count }, burning: { name, quality, remaining } } }] } } }] (there from the start), joining: (the same, for players
+ * on_player_created adds, by index), ship (freeplay's crashed ship
  * is on the surface), crate_space, no_room, freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
  * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory, world.crates the mod made
  * with theirs, world.spilled), and the events with a handler at the end.
