@@ -64,8 +64,13 @@ roboport.take_result = ROBOPORT
 roboport.categories = {CATEGORY}
 roboport.sprite.tint = TINT
 roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_inventory_size = 1}
--- BurnerEnergySource.auto_refuel: "If this burner attempts to auto-refill fuel from the owner character" (default true).
-if NO_FUEL then roboport.burner.auto_refuel = false end
+-- With "needs no fuel", the burner never has fuel, so it must neither take fuel from the inventory
+-- (BurnerEnergySource.auto_refuel, default true) nor show the "no fuel" icon (BaseEnergySource.render_no_power_icon:
+-- "Also applies to the 'no fuel' icon when using burner energy sources", default true).
+if NO_FUEL then
+  roboport.burner.auto_refuel = false
+  roboport.burner.render_no_power_icon = false
+end
 roboport.power = "1MW"
 roboport.energy_source.buffer_capacity = "10MJ"
 roboport.robot_limit = 50

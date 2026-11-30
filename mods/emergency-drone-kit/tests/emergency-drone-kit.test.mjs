@@ -21,15 +21,19 @@ test('"Harness Roboport needs no fuel" is a startup setting, off by default', ()
   assert.equal(setting.default_value, false);
 });
 
-test('"needs no fuel" off: the roboport refuels itself from the inventory (auto_refuel left at its default, true)', () => {
-  assert.equal(run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'].burner.auto_refuel, undefined);
+test('"needs no fuel" off: the roboport refuels itself and shows the "no fuel" icon (both left at their default, true)', () => {
+  const { burner } = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
+  assert.equal(burner.auto_refuel, undefined);
+  assert.equal(burner.render_no_power_icon, undefined);
 });
 
-test('"needs no fuel" on: the roboport takes no fuel from the inventory, and is otherwise the same', () => {
+test('"needs no fuel" on: no fuel taken from the inventory, no "no fuel" icon, and otherwise the same', () => {
   const off = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
   const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw['roboport-equipment']['edk-harness-roboport'];
   assert.equal(on.burner.auto_refuel, false);
-  assert.deepEqual({ ...on, burner: { ...on.burner, auto_refuel: undefined } }, { ...off, burner: { ...off.burner, auto_refuel: undefined } });
+  assert.equal(on.burner.render_no_power_icon, false);
+  const without = (r) => ({ ...r, burner: { ...r.burner, auto_refuel: undefined, render_no_power_icon: undefined } });
+  assert.deepEqual(without(on), without(off));
 });
 
 // The fields of the vanilla prototypes the mod copies or changes (values from data/base/prototypes/item.lua and
