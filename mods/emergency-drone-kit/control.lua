@@ -111,7 +111,7 @@ end)
 -- - With "Harness Roboport needs no fuel", the store gets what the burner would give in a second (POWER, data.lua's
 --   `power`), so the charging is the same as with fuel (LuaEquipment.energy is writable).
 local REFILL_TO = 5
-local POWER = 250e3 -- W, as roboport.power in data.lua
+local POWER = 750e3 -- W, as roboport.power in data.lua
 
 -- The fuel to top up and what to remember for the next second, from the slot, the burner and what was remembered
 -- (storage.fuel_seen[player], one harness per player): { count = n } after a check, or { stopped = energy } once the

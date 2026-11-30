@@ -129,11 +129,11 @@ test('a scenario without freeplay: nothing happens and nothing errors', () => {
 });
 
 /**
- * A player wearing the harness with the roboport in it: its store at `energy` of 40MJ, its fuel slot (`slot`, or empty)
+ * A player wearing the harness with the roboport in it: its store at `energy` of 35MJ, its fuel slot (`slot`, or empty)
  * and pockets.
  */
 const wearing = ({ energy = 0, slot, pockets = [], name = 'edk-harness-roboport' } = {}) => ({
-  character: { pockets, armor: { grid: [{ name, energy, max_energy: 40e6, burner: slot ? { slot } : {} }] } },
+  character: { pockets, armor: { grid: [{ name, energy, max_energy: 35e6, burner: slot ? { slot } : {} }] } },
 });
 const second = ['on_nth_tick', { nth_tick: 60 }];
 const roboport = (world, i = 0) => world.players[i].character.armor.grid[0];
@@ -252,12 +252,12 @@ test('players without the harness or the roboport are skipped, and other robopor
   assert.equal(roboport(world, 2).burner.slot.count, 1);
 });
 
-test('"needs no fuel" on: each second the store gets what the burner would give (250kW), up to full, and no fuel is taken', () => {
+test('"needs no fuel" on: each second the store gets what the burner would give (750kW), up to full, and no fuel is taken', () => {
   const pockets = [{ name: 'coal', count: 50 }];
-  const players = [wearing({ energy: 2e6, slot: { name: 'coal', count: 1 }, pockets }), wearing({ energy: 39.9e6 })];
+  const players = [wearing({ energy: 2e6, slot: { name: 'coal', count: 1 }, pockets }), wearing({ energy: 34.9e6 })];
   const { world } = runControl(DIR, { world: newGame({ noFuel: true, players }), events: [second, second] });
-  assert.equal(roboport(world, 0).energy, 2.5e6);
-  assert.equal(roboport(world, 1).energy, 40e6);
+  assert.equal(roboport(world, 0).energy, 3.5e6);
+  assert.equal(roboport(world, 1).energy, 35e6);
   assert.equal(pocket(world, 'coal'), 50);
   assert.equal(roboport(world, 0).burner.slot.count, 1);
 });
@@ -265,7 +265,7 @@ test('"needs no fuel" on: each second the store gets what the burner would give 
 test('"needs no fuel" stays on after a save and load', () => {
   const events = [['save and load'], second];
   const { world } = runControl(DIR, { world: newGame({ noFuel: true, players: [wearing()] }), events });
-  assert.equal(roboport(world).energy, 250e3);
+  assert.equal(roboport(world).energy, 750e3);
 });
 
 test('an item missing from the game (removed by another mod): no kit, and a log line', () => {

@@ -56,10 +56,11 @@ harness.factoriopedia_simulation = nil
 harness.order = (light_armor.order or "") .. "-z[" .. HARNESS .. "]"
 
 -- Fuelled directly instead of from the grid (RoboportEquipmentPrototype.burner); `power` is then mandatory, and is the
--- most energy the burner gives: it refills the store at 250kW. energy_source stays required on every equipment, and sets
--- the 40MJ store: about 16 robots' worth of fast charging after a rest, then charging slows to what the burner gives.
+-- most energy the burner gives: it refills the store at 750kW, as a personal roboport gets from a portable fission
+-- reactor (750kW). energy_source stays required on every equipment, and sets the 35MJ store, as the personal roboport's.
 -- Robots launch once the store holds 1MJ (spawn_minimum, by default 20% of the store).
--- Against the personal roboport: more robots and charging spots, a shorter range, slower charging.
+-- Against the personal roboport: more robots and charging spots, a shorter range, the same 2MW of charging at most
+-- (4 x 500kW, against 2 x 1000kW). The MK2 charges at 4MW and builds within 20 tiles.
 local roboport = copy(roboport_equipment)
 roboport.name = ROBOPORT
 roboport.take_result = ROBOPORT
@@ -71,8 +72,8 @@ roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_invento
 -- With "needs no fuel" the burner never has fuel, so it doesn't show the "no fuel" icon (BaseEnergySource
 -- .render_no_power_icon: "Also applies to the 'no fuel' icon when using burner energy sources", default true).
 if NO_FUEL then roboport.burner.render_no_power_icon = false end
-roboport.power = "250kW"
-roboport.energy_source.buffer_capacity = "40MJ"
+roboport.power = "750kW"
+roboport.energy_source.buffer_capacity = "35MJ"
 roboport.spawn_minimum = "1MJ"
 roboport.robot_limit = 50
 roboport.charging_station_count = 4
