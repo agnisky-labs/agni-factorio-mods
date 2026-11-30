@@ -1,8 +1,10 @@
--- Puts the kit in a Crashed Supply Crate by the crashed ship of a new freeplay game. Freeplay makes the crash site when
--- its first player is created (data/base/script/freeplay/freeplay.lua); the tick after, the mod places the crate next to
--- the ship and fills it. Freeplay never knows about the crate, so none of its debris goes in it. With the crash site turned
--- off, or no ship or room to be found, the first player gets the kit instead. Existing saves and other scenarios get
--- nothing.
+-- Gives every player of a new freeplay game one kit, once, when they are created. The first player's is in a Crashed
+-- Supply Crate by the crashed ship: freeplay makes the crash site when its first player is created
+-- (data/base/script/freeplay/freeplay.lua), and the tick after, the mod places the crate next to the ship and fills it.
+-- Freeplay never knows about the crate, so none of its debris goes in it. With the crash site turned off, or no ship or
+-- room to be found, the first player gets the kit in their inventory instead. Players created later get theirs in their
+-- inventory, as freeplay gives every new player its starting items. on_player_created fires once per player, so rejoining
+-- and respawning give nothing. A save the mod is added to, and other scenarios, get nothing, for every player.
 --   https://lua-api.factorio.com/latest/classes/LuaBootstrap.html (on_init, on_load, on_event)
 --   https://lua-api.factorio.com/latest/classes/LuaRemote.html
 --   https://lua-api.factorio.com/latest/classes/LuaSurface.html (find_non_colliding_position, create_entity)
@@ -90,13 +92,16 @@ on_tick = function()
   end
 end
 
+-- storage.kits: this game gives kits. storage.first_player_pending: the next player created is the first.
 script.on_init(function()
+  storage.kits = false
   storage.first_player_pending = false
   if not has_freeplay() then return end
   -- Added to a game that has already started: freeplay sets init_ran when its first player is created, and checks
   -- #game.players the same way when it migrates an old save (freeplay.lua, on_configuration_changed).
   if remote.call("freeplay", "get_init_ran") or #game.players > 0 then return end
   if not kit() then return end
+  storage.kits = true
   storage.first_player_pending = true
 end)
 
@@ -177,15 +182,16 @@ script.on_nth_tick(60, each_second)
 
 -- The crash site can be turned off after on_init, by the scenario or another mod, so it is checked here.
 script.on_event(defines.events.on_player_created, function(event)
-  if not storage.first_player_pending then return end
+  if not storage.kits then return end
+  local items = kit()
+  local player = game.get_player(event.player_index)
+  if not (items and player) then return end
+  local first = storage.first_player_pending
   storage.first_player_pending = false
-  if not has_freeplay() then return end
-  if remote.call("freeplay", "get_disable_crashsite") then
-    local items = kit()
-    local player = game.get_player(event.player_index)
-    if items and player then give(player, items) end
+  if first and has_freeplay() and not remote.call("freeplay", "get_disable_crashsite") then
+    storage.place_crate_for = event.player_index
+    watch_ticks(true)
     return
   end
-  storage.place_crate_for = event.player_index
-  watch_ticks(true)
+  give(player, items)
 end)

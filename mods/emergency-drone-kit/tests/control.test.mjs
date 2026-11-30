@@ -90,11 +90,45 @@ test('no crate prototype (the vanilla chest it copies is missing): the first pla
   assert.deepEqual(world.players[0].inventory, KIT);
 });
 
-test('crash site off: the first player gets the kit, a second player and a respawn get nothing', () => {
+test('multiplayer: the first player\'s kit is in the crate, every player who joins later gets one in their inventory', () => {
+  const events = [...start, created(2), tick, created(3), tick];
+  const { world } = runControl(DIR, { world: newGame(), events });
+  assert.equal(world.crates.length, 1, 'one crate, for the first player');
+  assert.deepEqual(world.crates[0].inventory, KIT);
+  assert.deepEqual(world.players[0].inventory, {});
+  assert.deepEqual(world.players[1].inventory, KIT);
+  assert.deepEqual(world.players[2].inventory, KIT);
+});
+
+test('a player joining in the same tick as the first still gets their own kit in their inventory', () => {
+  const events = [['on_init'], created(1), created(2), tick];
+  const { world } = runControl(DIR, { world: newGame(), events });
+  assert.deepEqual(world.crates[0].inventory, KIT);
+  assert.deepEqual(world.players[1].inventory, KIT);
+});
+
+test('respawning gives no second kit (and rejoining raises no on_player_created)', () => {
+  const events = [...start, created(2), ['on_player_respawned', { player_index: 2 }], ['on_player_respawned', { player_index: 1 }]];
+  const { world } = runControl(DIR, { world: newGame(), events });
+  assert.deepEqual(world.players[1].inventory, KIT);
+  assert.deepEqual(world.players[0].inventory, {});
+});
+
+test('a later player with a full inventory: what does not fit is spilled at their feet', () => {
+  const world = newGame({ joining: [undefined, { space: 30 }] });
+  const result = runControl(DIR, { world, events: [...start, created(2)] });
+  assert.deepEqual(result.world.players[1].inventory, { 'edk-drone-harness': 1, 'edk-harness-roboport': 1, 'construction-robot': 28 });
+  assert.deepEqual(result.world.spilled, [
+    { name: 'construction-robot', count: 22 },
+    { name: 'coal', count: 10 },
+  ]);
+});
+
+test('crash site off: every player gets the kit in their inventory, and no crate is placed', () => {
   const events = [...start, created(2), tick, ['on_player_respawned', { player_index: 1 }]];
   const { world } = runControl(DIR, { world: newGame({ disable_crashsite: true }), events });
   assert.deepEqual(world.players[0].inventory, KIT);
-  assert.deepEqual(world.players[1].inventory, {});
+  assert.deepEqual(world.players[1].inventory, KIT);
   assert.deepEqual(world.crates, {});
 });
 
@@ -113,17 +147,19 @@ test('crash site off with little room: the harness and roboport go in first, the
   ]);
 });
 
-test('added to a game that has started: nothing is given or placed', () => {
+test('added to a game that has started: nothing is given or placed, to anyone who joins later either', () => {
   for (const world of [newGame({ freeplay: { ...newGame().freeplay, init_ran: true } }), newGame({ players: [{}] })]) {
-    const result = runControl(DIR, { world, events: [['on_init'], created(world.players.length + 1), tick] });
+    const next = world.players.length + 1;
+    const result = runControl(DIR, { world, events: [['on_init'], created(next), tick, created(next + 1), tick] });
     assert.deepEqual(result.world.crates, {});
     for (const player of result.world.players) assert.deepEqual(player.inventory, {});
   }
 });
 
-test('a scenario without freeplay: nothing happens and nothing errors', () => {
-  const result = runControl(DIR, { world: newGame({ freeplay: null }), events: start });
+test('a scenario without freeplay: nothing happens and nothing errors, for any player', () => {
+  const result = runControl(DIR, { world: newGame({ freeplay: null }), events: [...start, created(2), tick] });
   assert.deepEqual(result.world.players[0].inventory, {});
+  assert.deepEqual(result.world.players[1].inventory, {});
   assert.deepEqual(result.world.crates, {});
   assert.ok(!result.registered.includes('on_tick'));
 });

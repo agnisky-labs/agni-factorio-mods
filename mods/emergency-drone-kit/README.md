@@ -4,7 +4,8 @@
 #### Start a new game with 50 construction robots.
 
 New freeplay games start with a Drone Harness, a Harness Roboport, 50 construction robots and 10 coal in a Crashed Supply
-Crate at the crash site. With the crash site turned off, the first player gets them in their inventory instead.
+Crate at the crash site. Every player who joins later gets the same kit in their inventory. With the crash site turned
+off, every player gets it in their inventory.
 
 - The Drone Harness is armor with no resistances and no inventory bonus. Its grid only takes the Harness Roboport.
 - The Harness Roboport burns the fuel you put in its slot, and keeps the slot topped up from your inventory with that
