@@ -41,6 +41,16 @@ function fixture() {
         charging_station_count: 2,
       },
     },
+    container: {
+      'crash-site-spaceship-wreck-big-2': {
+        type: 'container',
+        name: 'crash-site-spaceship-wreck-big-2',
+        inventory_size: 2,
+        inventory_type: 'normal',
+        minable: { mining_time: 1.25 },
+        max_health: 150,
+      },
+    },
     item: {
       'personal-roboport-equipment': {
         type: 'item',
@@ -97,7 +107,15 @@ for (const [variant, mods] of Object.entries(MODS)) {
       assert.deepEqual(item.icons, [{ icon: '__base__/graphics/icons/personal-roboport-equipment.png', tint: TINT }]);
     });
 
+    test('the Crashed Supply Crate is the vanilla wreck with 6 slots', () => {
+      const crate = raw.container['edk-supply-crate'];
+      assert.equal(crate.inventory_size, 6);
+      assert.equal(crate.inventory_type, 'normal');
+      assert.deepEqual(crate.minable, { mining_time: 1.25 });
+    });
+
     test('the vanilla prototypes are unchanged', () => {
+      assert.deepEqual(raw.container['crash-site-spaceship-wreck-big-2'], vanilla.container['crash-site-spaceship-wreck-big-2']);
       assert.deepEqual(raw.armor['light-armor'], vanilla.armor['light-armor']);
       assert.deepEqual(raw['roboport-equipment']['personal-roboport-equipment'], vanilla['roboport-equipment']['personal-roboport-equipment']);
       assert.deepEqual(raw.item['personal-roboport-equipment'], vanilla.item['personal-roboport-equipment']);
@@ -128,8 +146,18 @@ for (const [type, name] of [
   });
 }
 
+test('without the vanilla wreck, the kit is still added but the crate is not', () => {
+  const raw = fixture();
+  delete raw.container['crash-site-spaceship-wreck-big-2'];
+  const result = runDataStage(DIR, { raw });
+  assert.ok(result.raw.armor['edk-drone-harness']);
+  assert.equal(result.raw.container?.['edk-supply-crate'], undefined);
+  assert.match(result.logs.join('\n'), /goes to the first player/);
+});
+
 test('every prototype the mod adds has an English name', () => {
   const en = readLocale(DIR).en;
+  assert.ok(en['entity-name']['edk-supply-crate']);
   assert.ok(en['item-name']['edk-drone-harness']);
   assert.ok(en['item-name']['edk-harness-roboport']);
   assert.ok(en['equipment-name']['edk-harness-roboport']);

@@ -1,4 +1,5 @@
-// Runs a mod's settings/data stage in fengari (Lua 5.3; Factorio uses 5.2) with mock `data`, `settings`, `mods` and `log`.
+// Runs a mod's settings/data stage in fengari (Lua 5.3; Factorio uses 5.2) with mock `data`, `settings`, `mods` and `log`,
+// and its control.lua against a mock of the runtime (runControl).
 import fengari from 'fengari';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -199,6 +200,169 @@ export function runDataStage(dir, options = {}) {
 }
 
 export const ALL_DLC = { base: '2.0.0', 'space-age': '2.0.0', quality: '2.0.0', 'elevated-rails': '2.0.0' };
+
+// A mock of the runtime for control.lua: script (handlers kept to be fired; nil unregisters), defines.events (each name is
+// its own value), storage, log, prototypes.item / .entity, game.players / game.get_player, players and containers
+// ("crates", found with find_entities_filtered by name) that insert into a limited space, a surface that records spills,
+// and remote with freeplay's interface (data/base/script/freeplay/freeplay.lua) when the world has one.
+// remote.call errors on an unknown interface or function, as the game does (LuaRemote.call).
+const CONTROL_PRELUDE = `
+local world = __world
+__world = world
+__logs = {}
+function log(message) __logs[#__logs + 1] = tostring(message) end
+storage = {}
+defines = { events = setmetatable({}, { __index = function(_, name) return name end }) }
+
+local handlers = {}
+function __registered()
+  local names = {}
+  for name in pairs(handlers) do names[#names + 1] = name end
+  table.sort(names)
+  return names
+end
+script = {
+  on_init = function(f) handlers.__init = f end,
+  on_load = function(f) handlers.__load = f end,
+  on_configuration_changed = function(f) handlers.__configuration_changed = f end,
+  on_event = function(events, f)
+    if type(events) ~= "table" then events = { events } end
+    for _, event in pairs(events) do handlers[event] = f end
+  end,
+}
+
+prototypes = { item = {}, entity = {} }
+for _, name in ipairs(world.items or {}) do prototypes.item[name] = { name = name } end
+for _, name in ipairs(world.entities or {}) do prototypes.entity[name] = { name = name } end
+
+world.spilled = world.spilled or {}
+local surface = {}
+function surface.spill_item_stack(params)
+  world.spilled[#world.spilled + 1] = { name = params.stack.name, count = params.stack.count or 1 }
+  return {}
+end
+
+-- Something with a limited space for items: data.space (items, default 1000) and data.inventory.
+local function holder(data, fields)
+  data.space = data.space or 1000
+  data.inventory = data.inventory or {}
+  fields.position = { x = 0, y = 0 }
+  fields.surface = surface
+  fields.insert = function(stack)
+    local count = math.min(stack.count or 1, data.space)
+    data.space = data.space - count
+    if count > 0 then data.inventory[stack.name] = (data.inventory[stack.name] or 0) + count end
+    return count
+  end
+  return fields
+end
+
+world.crates = world.crates or {}
+local crates = {}
+for i, data in ipairs(world.crates) do crates[i] = holder(data, { name = data.name }) end
+function surface.find_entities_filtered(filter)
+  local found = {}
+  for _, crate in ipairs(crates) do
+    if crate.name == filter.name and (not filter.limit or #found < filter.limit) then found[#found + 1] = crate end
+  end
+  return found
+end
+
+local players = {}
+local function add_player(index)
+  world.players[index] = world.players[index] or (world.joining or {})[index] or {}
+  players[index] = holder(world.players[index], { index = index })
+end
+world.players = world.players or {}
+for index = 1, #world.players do add_player(index) end
+game = { players = players, get_player = function(index) return players[index] end }
+
+local implementations = {}
+remote = { interfaces = {} }
+if world.freeplay then
+  local freeplay = world.freeplay
+  implementations.freeplay = {
+    get_ship_items = function() return freeplay.ship_items end,
+    set_ship_items = function(map) freeplay.ship_items = map end,
+    get_ship_parts = function() return freeplay.ship_parts end,
+    set_ship_parts = function(parts) freeplay.ship_parts = parts end,
+    get_init_ran = function() return freeplay.init_ran end,
+    get_disable_crashsite = function() return freeplay.disable_crashsite end,
+  }
+  remote.interfaces.freeplay = {}
+  for name in pairs(implementations.freeplay) do remote.interfaces.freeplay[name] = true end
+end
+function remote.call(interface, name, ...)
+  if not (remote.interfaces[interface] and remote.interfaces[interface][name]) then
+    error("Unknown interface or function: " .. tostring(interface) .. "." .. tostring(name))
+  end
+  return implementations[interface][name](...)
+end
+
+-- on_init, an event by name, "set freeplay" (not an event: changes freeplay's state between events, as a scenario or
+-- another mod could), or "save and load" (control.lua runs again in a fresh state with storage kept, then on_load).
+-- on_player_created adds the player first, as the game does.
+function __fire(name, event)
+  if name == "on_init" then
+    if handlers.__init then handlers.__init() end
+    return
+  end
+  if name == "save and load" then
+    for key in pairs(handlers) do handlers[key] = nil end
+    __control()
+    if handlers.__load then handlers.__load() end
+    return
+  end
+  if name == "set freeplay" then
+    for key, value in pairs(event) do world.freeplay[key] = value end
+    return
+  end
+  event = event or {}
+  event.name = name
+  if name == "on_player_created" then add_player(event.player_index) end
+  if handlers[name] then handlers[name](event) end
+end
+`;
+
+/**
+ * Runs a mod's control.lua against the mock runtime, then fires `events` in order: [name, event?], where name is 'on_init',
+ * an event name ('on_player_created' with { player_index }, 'on_tick'), 'set freeplay' with fields to change in freeplay's
+ * state, or 'save and load'. `world` sets the game: { items: [item names], entities: [entity names], players: [{ space }]
+ * (there from the start), joining: [{ space }] (players on_player_created adds, by index), crates: [{ name, space }]
+ * (containers on the surface), freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
+ * Returns { world, storage, logs, registered }: the world afterwards (each player's and crate's inventory, world.spilled),
+ * and the events with a handler at the end.
+ */
+export function runControl(dir, { world = {}, events = [] } = {}) {
+  const L = lauxlib.luaL_newstate();
+  lualib.luaL_openlibs(L);
+  push(L, structuredClone(world));
+  lua.lua_setglobal(L, to_luastring('__world'));
+  check(L, lauxlib.luaL_dostring(L, to_luastring(CONTROL_PRELUDE)), 'control prelude');
+
+  const source = readFileSync(join(dir, 'control.lua'));
+  check(L, lauxlib.luaL_loadbuffer(L, source, source.length, to_luastring('@control.lua')), 'loading control.lua');
+  lua.lua_setglobal(L, to_luastring('__control'));
+  check(L, lauxlib.luaL_dostring(L, to_luastring('__control()')), 'running control.lua');
+
+  for (const [name, event] of events) {
+    lua.lua_settop(L, 0);
+    lua.lua_getglobal(L, to_luastring('__fire'));
+    push(L, name);
+    push(L, event ?? null);
+    check(L, lua.lua_pcall(L, 2, 0, 0), name);
+  }
+
+  const logs = getGlobal(L, '__logs');
+  check(L, lauxlib.luaL_dostring(L, to_luastring('__names = __registered()')), 'listing handlers');
+  const registered = getGlobal(L, '__names');
+  return {
+    world: getGlobal(L, '__world'),
+    storage: getGlobal(L, 'storage'),
+    logs: Array.isArray(logs) ? logs : [],
+    registered: Array.isArray(registered) ? registered : [],
+  };
+}
 
 /**
  * The prototypes a mod reads from data.raw, as unique { type, name }. Runs the data stage against an empty data.raw with all DLC

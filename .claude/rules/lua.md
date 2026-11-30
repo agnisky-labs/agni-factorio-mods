@@ -27,4 +27,6 @@ its `data/` folder, not memory. If the docs don't answer it, say so and ask; don
 - **A change a player can see** gets a line in `changelog.txt`, in the top section (see `CLAUDE.md`, "Versions").
 
 After a change: `npm test`. Behaviour in the data stage gets a test in `mods/<mod>/tests/`, against mock `data.raw` through
-`scripts/lib/lua.mjs` (see the existing tests). When Factorio is installed, `npm run smoke` loads the mod in the real game.
+`scripts/lib/lua.mjs` (see the existing tests); behaviour in `control.lua` gets one through `runControl` in the same file,
+which mocks only the runtime API the mods use so far, so extend the mock (from the API docs) when a mod needs more. When
+Factorio is installed, `npm run smoke` loads the mod in the real game.

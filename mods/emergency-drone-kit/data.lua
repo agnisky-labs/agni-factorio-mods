@@ -1,12 +1,15 @@
 -- The Drone Harness (armor) and the Harness Roboport (equipment and its item), copied from the vanilla light armor and
--- personal roboport so they use the vanilla graphics and sounds.
+-- personal roboport, and the Crashed Supply Crate that holds them at the crash site, copied from a vanilla wreck piece,
+-- so all of it uses the vanilla graphics and sounds.
 --   https://lua-api.factorio.com/latest/prototypes/ArmorPrototype.html
 --   https://lua-api.factorio.com/latest/prototypes/EquipmentGridPrototype.html
 --   https://lua-api.factorio.com/latest/prototypes/RoboportEquipmentPrototype.html
+--   https://lua-api.factorio.com/latest/prototypes/ContainerPrototype.html
 local HARNESS = "edk-drone-harness"
 local ROBOPORT = "edk-harness-roboport"
 local CATEGORY = "edk-harness"
 local GRID = "edk-harness-grid"
+local CRATE = "edk-supply-crate"
 
 -- Icons and the roboport's sprite in the grid are tinted, so they can be told from the vanilla ones (IconData.tint,
 -- SpriteParameters.tint).
@@ -81,3 +84,16 @@ data:extend({
   roboport,
   item,
 })
+
+-- The crate: a wreck piece freeplay places among the others (control.lua). 6 slots: the kit takes 4, and freeplay may put
+-- some of its debris items in any wreck piece with an inventory (core/lualib/crash-site.lua, insert_items_randomly).
+local wreck = data.raw["container"]["crash-site-spaceship-wreck-big-2"]
+if wreck then
+  local crate = copy(wreck)
+  crate.name = CRATE
+  crate.inventory_size = 6
+  crate.factoriopedia_simulation = nil
+  data:extend({crate})
+else
+  log("Emergency Drone Kit: the vanilla wreck crash-site-spaceship-wreck-big-2 is missing, so the kit goes to the first player")
+end
