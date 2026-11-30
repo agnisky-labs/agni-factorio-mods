@@ -3,6 +3,7 @@ Version: 0.1.0
 Date: 29. 11. 2026
   Features:
     - Initial release
-    - New freeplay games start with a Drone Harness, a Harness Roboport, 50 construction robots and 10 coal in a Crashed Supply Crate at the crash site
-    - Every player who joins later gets the same kit in their inventory
+    - New freeplay games start with a Drone Harness and 50 construction robots in a Crashed Supply Crate at the crash site
+    - The harness is ready to wear, with its Harness Roboport fitted and 10 coal in its fuel slot
+    - Every player who joins later gets the same kit, with the harness put on them
     - Startup setting Harness Roboport needs no fuel, off by default

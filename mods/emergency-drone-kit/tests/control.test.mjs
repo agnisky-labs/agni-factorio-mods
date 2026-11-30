@@ -8,7 +8,10 @@ import { runControl } from '../../../scripts/lib/lua.mjs';
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CRATE = 'edk-supply-crate';
 const ITEMS = ['edk-drone-harness', 'edk-harness-roboport', 'construction-robot', 'coal', 'firearm-magazine', 'iron-plate'];
-const KIT = { 'edk-drone-harness': 1, 'edk-harness-roboport': 1, 'construction-robot': 50, coal: 10 };
+// The kit: the harness, ready to wear, and the robots.
+const KIT = { 'edk-drone-harness': 1, 'construction-robot': 50 };
+// What the harness holds: the roboport in its grid, with 10 coal in its fuel slot.
+const READY = [{ name: 'edk-drone-harness', equipment: [{ name: 'edk-harness-roboport', fuel: { name: 'coal', count: 10 } }] }];
 const VANILLA_SHIP = { 'firearm-magazine': 8 };
 const VANILLA_PARTS = [{ name: 'crash-site-spaceship-wreck-big-1' }, { name: 'crash-site-spaceship-wreck-big-2' }];
 
@@ -21,6 +24,7 @@ function newGame({ disable_crashsite = false, items = ITEMS, entities = [CRATE],
     settings: { 'edk-no-fuel': noFuel },
     fuel_values: { wood: 2e6, coal: 4e6, 'solid-fuel': 12e6 },
     items: [...items, 'wood', 'solid-fuel'],
+    grid_items: ['edk-drone-harness'],
     entities,
     ship,
     players: [],
@@ -41,6 +45,8 @@ test('a new game: a neutral crate by the ship holds the kit, and freeplay\'s shi
   assert.equal(crate.force, 'neutral');
   assert.deepEqual(crate.position, { x: -5, y: 1 }, '7 tiles below the ship');
   assert.deepEqual(crate.inventory, KIT);
+  assert.deepEqual(crate.with_grid, READY, 'the harness is ready to wear: roboport fitted, coal in its slot');
+  assert.equal(world.script_inventories_destroyed, 1, 'the inventory it was put together in is destroyed');
   assert.deepEqual(world.freeplay.ship_items, VANILLA_SHIP);
   assert.deepEqual(world.freeplay.ship_parts, VANILLA_PARTS);
   assert.deepEqual(world.players[0].inventory, {});
@@ -63,13 +69,24 @@ test('a save and load once the kit is given registers no tick handler', () => {
   assert.ok(!runControl(DIR, { world: newGame(), events: [...start, ['save and load']] }).registered.includes('on_tick'));
 });
 
-test('a crate with less room than the kit (another mod changed stack sizes): the harness and roboport go in first', () => {
+test('a crate with less room than the kit (another mod changed stack sizes): the harness goes in first', () => {
   const { world } = runControl(DIR, { world: newGame({ crate_space: 40 }), events: start });
-  assert.deepEqual(world.crates[0].inventory, { 'edk-drone-harness': 1, 'edk-harness-roboport': 1, 'construction-robot': 38 });
-  assert.deepEqual(world.spilled, [
-    { name: 'construction-robot', count: 12 },
-    { name: 'coal', count: 10 },
-  ]);
+  assert.deepEqual(world.crates[0].inventory, { 'edk-drone-harness': 1, 'construction-robot': 39 });
+  assert.deepEqual(world.crates[0].with_grid, READY);
+  assert.deepEqual(world.spilled, [{ name: 'construction-robot', count: 11 }]);
+});
+
+test('"needs no fuel" on: the harness comes with the roboport fitted and its fuel slot empty', () => {
+  const { world } = runControl(DIR, { world: newGame({ noFuel: true }), events: start });
+  assert.deepEqual(world.crates[0].with_grid, [{ name: 'edk-drone-harness', equipment: [{ name: 'edk-harness-roboport' }] }]);
+  assert.deepEqual(world.crates[0].inventory, KIT);
+});
+
+test('the roboport does not fit the harness (another mod changed the grid): it comes as a separate item', () => {
+  const { world } = runControl(DIR, { world: newGame({ grid_full: true }), events: start });
+  assert.deepEqual(world.crates[0].inventory, { ...KIT, 'edk-harness-roboport': 1 });
+  // An empty Lua table comes back as {}.
+  assert.deepEqual(world.crates[0].with_grid, [{ name: 'edk-drone-harness', equipment: {} }]);
 });
 
 for (const [why, options, log] of [
@@ -97,6 +114,7 @@ test('multiplayer: the first player\'s kit is in the crate, every player who joi
   assert.deepEqual(world.crates[0].inventory, KIT);
   assert.deepEqual(world.players[0].inventory, {});
   assert.deepEqual(world.players[1].inventory, KIT);
+  assert.deepEqual(world.players[1].with_grid, READY, 'a later player\'s harness is ready to wear too');
   assert.deepEqual(world.players[2].inventory, KIT);
 });
 
@@ -117,11 +135,14 @@ test('respawning gives no second kit (and rejoining raises no on_player_created)
 test('a later player with a full inventory: what does not fit is spilled at their feet', () => {
   const world = newGame({ joining: [undefined, { space: 30 }] });
   const result = runControl(DIR, { world, events: [...start, created(2)] });
-  assert.deepEqual(result.world.players[1].inventory, { 'edk-drone-harness': 1, 'edk-harness-roboport': 1, 'construction-robot': 28 });
-  assert.deepEqual(result.world.spilled, [
-    { name: 'construction-robot', count: 22 },
-    { name: 'coal', count: 10 },
-  ]);
+  assert.deepEqual(result.world.players[1].inventory, { 'edk-drone-harness': 1, 'construction-robot': 29 });
+  assert.deepEqual(result.world.spilled, [{ name: 'construction-robot', count: 21 }]);
+});
+
+test('a later player with no room at all: the ready harness itself is spilled, not lost', () => {
+  const world = newGame({ joining: [undefined, { space: 0 }] });
+  const result = runControl(DIR, { world, events: [...start, created(2)] });
+  assert.deepEqual(result.world.spilled, [{ name: 'edk-drone-harness', count: 1 }, { name: 'construction-robot', count: 50 }]);
 });
 
 test('crash site off: every player gets the kit in their inventory, and no crate is placed', () => {
@@ -137,14 +158,12 @@ test('crash site turned off after on_init (by the scenario or another mod): the 
   assert.deepEqual(runControl(DIR, { world: newGame(), events }).world.players[0].inventory, KIT);
 });
 
-test('crash site off with little room: the harness and roboport go in first, the rest is spilled', () => {
+test('crash site off with little room: the harness goes in first, the rest is spilled', () => {
   const world = newGame({ disable_crashsite: true, joining: [{ space: 30 }] });
   const result = runControl(DIR, { world, events: [['on_init'], created(1)] });
-  assert.deepEqual(result.world.players[0].inventory, { 'edk-drone-harness': 1, 'edk-harness-roboport': 1, 'construction-robot': 28 });
-  assert.deepEqual(result.world.spilled, [
-    { name: 'construction-robot', count: 22 },
-    { name: 'coal', count: 10 },
-  ]);
+  assert.deepEqual(result.world.players[0].inventory, { 'edk-drone-harness': 1, 'construction-robot': 29 });
+  assert.deepEqual(result.world.players[0].with_grid, READY);
+  assert.deepEqual(result.world.spilled, [{ name: 'construction-robot', count: 21 }]);
 });
 
 test('added to a game that has started: nothing is given or placed, to anyone who joins later either', () => {

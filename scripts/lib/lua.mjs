@@ -249,7 +249,18 @@ function surface.spill_item_stack(params)
   return {}
 end
 
--- Something with a limited space for items: data.space (items, default 1000) and data.inventory.
+-- What an item with an equipment grid holds, as recorded when it is inserted or spilled: { name, equipment = [{ name,
+-- fuel = { name, count } }] }.
+local function describe_grid(stack)
+  local equipment = {}
+  for _, piece in ipairs(stack.grid.contents) do
+    equipment[#equipment + 1] = { name = piece.name, fuel = piece.fuel }
+  end
+  return { name = stack.name, equipment = equipment }
+end
+
+-- Something with a limited space for items: data.space (items, default 1000) and data.inventory. An item with a grid
+-- (made in a script inventory, below) is also recorded in data.with_grid.
 local function holder(data, fields)
   data.space = data.space or 1000
   data.inventory = data.inventory or {}
@@ -259,9 +270,45 @@ local function holder(data, fields)
     local count = math.min(stack.count or 1, data.space)
     data.space = data.space - count
     if count > 0 then data.inventory[stack.name] = (data.inventory[stack.name] or 0) + count end
+    if count > 0 and stack.grid then
+      data.with_grid = data.with_grid or {}
+      data.with_grid[#data.with_grid + 1] = describe_grid(stack)
+    end
     return count
   end
   return fields
+end
+
+-- game.create_inventory: a script inventory. An item inserted in it gets an equipment grid when its name is in
+-- world.grid_items; grid.put adds equipment (with a burner whose fuel slot records what is inserted), or returns nil
+-- when world.grid_full is set. destroy() counts in world.script_inventories_destroyed.
+local function script_inventory()
+  local slots = {}
+  local inventory = {}
+  inventory.insert = function(item)
+    local stack = { name = item.name, count = item.count or 1, valid_for_read = true }
+    for _, name in ipairs(world.grid_items or {}) do
+      if name == item.name then
+        stack.grid = { contents = {} }
+        stack.grid.put = function(equipment)
+          if world.grid_full then return nil end
+          local piece = { name = equipment.name }
+          piece.burner = { inventory = { insert = function(fuel)
+            piece.fuel = { name = fuel.name, count = fuel.count or 1 }
+            return fuel.count or 1
+          end } }
+          stack.grid.contents[#stack.grid.contents + 1] = piece
+          return piece
+        end
+      end
+    end
+    slots[1] = stack
+    return stack.count
+  end
+  inventory.destroy = function()
+    world.script_inventories_destroyed = (world.script_inventories_destroyed or 0) + 1
+  end
+  return setmetatable(inventory, { __index = function(_, i) return slots[i] end })
 end
 
 -- Entities on the surface: freeplay's crashed ship when world.ship is set, and containers made by create_entity
@@ -393,7 +440,7 @@ local function add_player(index)
 end
 world.players = world.players or {}
 for index = 1, #world.players do add_player(index) end
-game = { players = players, get_player = function(index) return players[index] end }
+game = { players = players, get_player = function(index) return players[index] end, create_inventory = script_inventory }
 
 local implementations = {}
 remote = { interfaces = {} }
@@ -464,10 +511,11 @@ end
  * value }, items: [item names], fuel_values: { item: joules }, entities: [entity names], players: [{ space, character:
  * { pockets: [{ name, quality, count }], armor: { grid: [{ name, energy, max_energy, burner: { slot: { name, quality,
  * count }, burning: { name, quality, remaining } } }] } } }] (there from the start), joining: (the same, for players
- * on_player_created adds, by index), ship (freeplay's crashed ship
+ * on_player_created adds, by index), grid_items: [item names that get an equipment grid in a script inventory],
+ * grid_full (grid.put fails), ship (freeplay's crashed ship
  * is on the surface), crate_space, no_room, freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
- * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory, world.crates the mod made
- * with theirs, world.spilled), and the events with a handler at the end.
+ * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory and with_grid, world.crates
+ * the mod made with theirs, world.spilled, world.script_inventories_destroyed), and the events with a handler at the end.
  */
 export function runControl(dir, { world = {}, events = [] } = {}) {
   const L = lauxlib.luaL_newstate();

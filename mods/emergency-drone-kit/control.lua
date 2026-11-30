@@ -1,23 +1,24 @@
--- Gives every player of a new freeplay game one kit, once, when they are created. The first player's is in a Crashed
--- Supply Crate by the crashed ship: freeplay makes the crash site when its first player is created
+-- Gives every player of a new freeplay game one kit, once, when they are created: a Drone Harness ready to wear (the
+-- Harness Roboport fitted, coal in its fuel slot) and 50 construction robots. The first player's is in a Crashed Supply
+-- Crate by the crashed ship: freeplay makes the crash site when its first player is created
 -- (data/base/script/freeplay/freeplay.lua), and the tick after, the mod places the crate next to the ship and fills it.
 -- Freeplay never knows about the crate, so none of its debris goes in it. With the crash site turned off, or no ship or
 -- room to be found, the first player gets the kit in their inventory instead. Players created later get theirs in their
--- inventory, as freeplay gives every new player its starting items. on_player_created fires once per player, so rejoining
--- and respawning give nothing. A save the mod is added to, and other scenarios, get nothing, for every player.
+-- inventory, as freeplay gives every new player its starting items (inserting the harness into a player with an empty
+-- armor slot puts it on). on_player_created fires once per player, so rejoining and respawning give nothing. A save the
+-- mod is added to, and other scenarios, get nothing, for every player.
 --   https://lua-api.factorio.com/latest/classes/LuaBootstrap.html (on_init, on_load, on_event)
 --   https://lua-api.factorio.com/latest/classes/LuaRemote.html
 --   https://lua-api.factorio.com/latest/classes/LuaSurface.html (find_non_colliding_position, create_entity)
 local CRATE = "edk-supply-crate"
 local SHIP = "crash-site-spaceship"
+local HARNESS = "edk-drone-harness"
 local ROBOPORT = "edk-harness-roboport"
 local NO_FUEL = settings.startup["edk-no-fuel"].value
-local KIT = {
-  {name = "edk-drone-harness", count = 1},
-  {name = "edk-harness-roboport", count = 1},
-  {name = "construction-robot", count = 50},
-  {name = "coal", count = 10},
-}
+local ROBOTS = {name = "construction-robot", count = 50}
+-- In the roboport's fuel slot, so the top-up (below) keeps it going with the coal the player carries. None with "needs
+-- no fuel", which charges the roboport without it.
+local FUEL = {name = "coal", count = 10}
 
 -- Where to look for room, from the ship's centre: below it (its collision box reaches 4.5 tiles down), within 10 tiles.
 local CRATE_OFFSET = {x = 0, y = 7}
@@ -35,25 +36,45 @@ local function has_freeplay()
   return true
 end
 
--- The kit, or nil when another mod removed one of its items (data.lua then adds no harness or roboport).
+-- Whether the kit can be given: false when another mod removed one of its items (data.lua then adds no harness or
+-- roboport). Without coal, the harness comes unfuelled.
 local function kit()
-  for _, stack in ipairs(KIT) do
-    if not prototypes.item[stack.name] then
-      log("Emergency Drone Kit: no item " .. stack.name .. ", so no kit is given")
-      return nil
+  for _, name in pairs({HARNESS, ROBOPORT, ROBOTS.name}) do
+    if not prototypes.item[name] then
+      log("Emergency Drone Kit: no item " .. name .. ", so no kit is given")
+      return false
     end
   end
-  return KIT
+  return true
 end
 
--- Into the entity (a player or the crate), in KIT's order so the harness and roboport get the room first. Whatever
--- doesn't fit is spilled beside it (LuaControl.insert returns how many went in; LuaSurface.spill_item_stack).
-local function give(entity, items)
-  for _, stack in ipairs(items) do
-    local inserted = entity.insert{name = stack.name, count = stack.count}
-    if inserted < stack.count then
-      entity.surface.spill_item_stack{position = entity.position, stack = {name = stack.name, count = stack.count - inserted}}
-    end
+-- Into the entity (a player or the crate), the harness first so it gets the room. Whatever doesn't fit is spilled
+-- beside it (LuaControl.insert returns how many went in; LuaSurface.spill_item_stack).
+local function give_stack(entity, stack, count)
+  local inserted = entity.insert(stack)
+  if inserted < count then
+    entity.surface.spill_item_stack{position = entity.position, stack = stack}
+  end
+end
+
+-- The harness is put together in a script inventory (LuaGameScript.create_inventory), as an item with its equipment
+-- grid: the roboport goes in the grid and the coal in the roboport's fuel slot. Inserting it copies it whole, grid and
+-- fuel, and the script inventory is then destroyed. If the roboport doesn't fit (another mod changed the grid), it comes
+-- as a separate item.
+local function give_kit(entity)
+  local assembly = game.create_inventory(1)
+  assembly.insert{name = HARNESS}
+  local harness = assembly[1]
+  local roboport = harness.grid and harness.grid.put{name = ROBOPORT}
+  if roboport and roboport.burner and not NO_FUEL and prototypes.item[FUEL.name] then
+    roboport.burner.inventory.insert(FUEL)
+  end
+  give_stack(entity, harness, 1)
+  assembly.destroy()
+  if not roboport then give_stack(entity, {name = ROBOPORT, count = 1}, 1) end
+  local inserted = entity.insert(ROBOTS)
+  if inserted < ROBOTS.count then
+    entity.surface.spill_item_stack{position = entity.position, stack = {name = ROBOTS.name, count = ROBOTS.count - inserted}}
   end
 end
 
@@ -81,14 +102,13 @@ on_tick = function()
   watch_ticks(false)
   local player = game.get_player(storage.place_crate_for)
   storage.place_crate_for = nil
-  local items = kit()
-  if not (items and player) then return end
+  if not (kit() and player) then return end
   local crate = place_crate(player.surface)
   if crate then
-    give(crate, items)
+    give_kit(crate)
   else
     log("Emergency Drone Kit: no room for the crate by the crashed ship, so the kit goes to the first player")
-    give(player, items)
+    give_kit(player)
   end
 end
 
@@ -183,9 +203,8 @@ script.on_nth_tick(60, each_second)
 -- The crash site can be turned off after on_init, by the scenario or another mod, so it is checked here.
 script.on_event(defines.events.on_player_created, function(event)
   if not storage.kits then return end
-  local items = kit()
   local player = game.get_player(event.player_index)
-  if not (items and player) then return end
+  if not (kit() and player) then return end
   local first = storage.first_player_pending
   storage.first_player_pending = false
   if first and has_freeplay() and not remote.call("freeplay", "get_disable_crashsite") then
@@ -193,5 +212,5 @@ script.on_event(defines.events.on_player_created, function(event)
     watch_ticks(true)
     return
   end
-  give(player, items)
+  give_kit(player)
 end)
