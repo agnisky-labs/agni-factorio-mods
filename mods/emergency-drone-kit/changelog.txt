@@ -4,3 +4,4 @@ Date: 29. 11. 2026
   Features:
     - Initial release
     - New freeplay games start with a Drone Harness, a Harness Roboport, 50 construction robots and 10 coal in a Crashed Supply Crate at the crash site
+    - Startup setting Harness Roboport needs no fuel, off by default

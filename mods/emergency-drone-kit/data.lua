@@ -11,6 +11,9 @@ local CATEGORY = "edk-harness"
 local GRID = "edk-harness-grid"
 local CRATE = "edk-supply-crate"
 
+-- "Harness Roboport needs no fuel": control.lua keeps the roboport charged, and it doesn't take fuel from the inventory.
+local NO_FUEL = settings.startup["edk-no-fuel"].value
+
 -- Icons and the roboport's sprite in the grid are tinted, so they can be told from the vanilla ones (IconData.tint,
 -- SpriteParameters.tint).
 local TINT = {r = 1, g = 0.65, b = 0.3}
@@ -61,6 +64,8 @@ roboport.take_result = ROBOPORT
 roboport.categories = {CATEGORY}
 roboport.sprite.tint = TINT
 roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_inventory_size = 1}
+-- BurnerEnergySource.auto_refuel: "If this burner attempts to auto-refill fuel from the owner character" (default true).
+if NO_FUEL then roboport.burner.auto_refuel = false end
 roboport.power = "1MW"
 roboport.energy_source.buffer_capacity = "10MJ"
 roboport.robot_limit = 50

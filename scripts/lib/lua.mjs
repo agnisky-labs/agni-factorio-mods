@@ -212,7 +212,10 @@ __world = world
 __logs = {}
 function log(message) __logs[#__logs + 1] = tostring(message) end
 storage = {}
-defines = { events = setmetatable({}, { __index = function(_, name) return name end }) }
+local by_name = { __index = function(_, name) return name end }
+defines = { events = setmetatable({}, by_name), inventory = setmetatable({}, by_name) }
+settings = { startup = {} }
+for name, value in pairs(world.settings or {}) do settings.startup[name] = { value = value } end
 
 local handlers = {}
 function __registered()
@@ -229,6 +232,8 @@ script = {
     if type(events) ~= "table" then events = { events } end
     for _, event in pairs(events) do handlers[event] = f end
   end,
+  -- Keyed by math.floor, which gives an integer: a tick passed in from JS is a float, and 60.0 would print as "60.0".
+  on_nth_tick = function(tick, f) handlers["nth_tick " .. math.floor(tick)] = f end,
 }
 
 prototypes = { item = {}, entity = {} }
@@ -285,10 +290,34 @@ function surface.create_entity(params)
   return crate
 end
 
+-- A player's character, when data.character is set: its armor slot holds data.character.armor, whose grid is a list
+-- of equipment { name, energy, max_energy } (energy is written back to the list).
+local function character(data)
+  local armor = data.armor
+  local stack = { valid_for_read = armor ~= nil }
+  if armor then
+    stack.grid = {
+      find = function(name)
+        for _, equipment in ipairs(armor.grid or {}) do
+          if equipment.name == name then return equipment end
+        end
+        return nil
+      end,
+    }
+  end
+  return {
+    get_inventory = function(inventory)
+      if inventory ~= "character_armor" then return nil end
+      return { stack }
+    end,
+  }
+end
+
 local players = {}
 local function add_player(index)
   world.players[index] = world.players[index] or (world.joining or {})[index] or {}
-  players[index] = holder(world.players[index], { index = index })
+  local data = world.players[index]
+  players[index] = holder(data, { index = index, character = data.character and character(data.character) or nil })
 end
 world.players = world.players or {}
 for index = 1, #world.players do add_player(index) end
@@ -335,6 +364,11 @@ function __fire(name, event)
     return
   end
   event = event or {}
+  if name == "on_nth_tick" then
+    local handler = handlers["nth_tick " .. math.floor(event.nth_tick)]
+    if handler then handler(event) end
+    return
+  end
   event.name = name
   if name == "on_player_created" then add_player(event.player_index) end
   if handlers[name] then handlers[name](event) end
@@ -343,9 +377,10 @@ end
 
 /**
  * Runs a mod's control.lua against the mock runtime, then fires `events` in order: [name, event?], where name is 'on_init',
- * an event name ('on_player_created' with { player_index }, 'on_tick'), 'set freeplay' with fields to change in freeplay's
- * state, or 'save and load'. `world` sets the game: { items: [item names], entities: [entity names], players: [{ space }]
- * (there from the start), joining: [{ space }] (players on_player_created adds, by index), ship (freeplay's crashed ship
+ * an event name ('on_player_created' with { player_index }, 'on_tick', 'on_nth_tick' with { nth_tick }), 'set freeplay'
+ * with fields to change in freeplay's state, or 'save and load'. `world` sets the game: { settings: { startup setting:
+ * value }, items: [item names], entities: [entity names], players: [{ space, character: { armor: { grid: [{ name, energy,
+ * max_energy }] } } }] (there from the start), joining: (the same, for players on_player_created adds, by index), ship (freeplay's crashed ship
  * is on the surface), crate_space, no_room, freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
  * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory, world.crates the mod made
  * with theirs, world.spilled), and the events with a handler at the end.

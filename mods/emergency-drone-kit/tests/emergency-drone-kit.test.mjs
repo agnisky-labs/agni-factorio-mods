@@ -4,11 +4,33 @@ import { dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { readLocale } from '../../../scripts/lib/locale.mjs';
-import { ALL_DLC, runDataStage } from '../../../scripts/lib/lua.mjs';
+import { ALL_DLC, readSettings, runDataStage, startupDefaults } from '../../../scripts/lib/lua.mjs';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MODS = { base: { base: '2.0.0' }, spaceAge: ALL_DLC };
 const TINT = { r: 1, g: 0.65, b: 0.3 };
+const SETTINGS = readSettings(DIR);
+
+/** The data stage with the settings' defaults, or `settings` over them. */
+const run = ({ settings = {}, ...options }) => runDataStage(DIR, { settings: startupDefaults(SETTINGS, settings), ...options });
+
+test('"Harness Roboport needs no fuel" is a startup setting, off by default', () => {
+  const setting = SETTINGS.find((s) => s.name === 'edk-no-fuel');
+  assert.equal(setting.type, 'bool-setting');
+  assert.equal(setting.setting_type, 'startup');
+  assert.equal(setting.default_value, false);
+});
+
+test('"needs no fuel" off: the roboport refuels itself from the inventory (auto_refuel left at its default, true)', () => {
+  assert.equal(run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'].burner.auto_refuel, undefined);
+});
+
+test('"needs no fuel" on: the roboport takes no fuel from the inventory, and is otherwise the same', () => {
+  const off = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
+  const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw['roboport-equipment']['edk-harness-roboport'];
+  assert.equal(on.burner.auto_refuel, false);
+  assert.deepEqual({ ...on, burner: { ...on.burner, auto_refuel: undefined } }, { ...off, burner: { ...off.burner, auto_refuel: undefined } });
+});
 
 // The fields of the vanilla prototypes the mod copies or changes (values from data/base/prototypes/item.lua and
 // equipment.lua, Factorio 2.1.25).
@@ -74,7 +96,7 @@ function fixture() {
 for (const [variant, mods] of Object.entries(MODS)) {
   describe(variant, () => {
     const vanilla = fixture();
-    const { raw } = runDataStage(DIR, { raw: fixture(), mods });
+    const { raw } = run({ raw: fixture(), mods });
     const harness = raw.armor['edk-drone-harness'];
     const grid = raw['equipment-grid']?.['edk-harness-grid'];
     const roboport = raw['roboport-equipment']['edk-harness-roboport'];
@@ -135,7 +157,7 @@ for (const [variant, mods] of Object.entries(MODS)) {
 test('an icons list is tinted layer by layer', () => {
   const raw = fixture();
   raw.armor['light-armor'].icons = [{ icon: 'a.png' }, { icon: 'b.png', icon_size: 32 }];
-  const harness = runDataStage(DIR, { raw }).raw.armor['edk-drone-harness'];
+  const harness = run({ raw }).raw.armor['edk-drone-harness'];
   assert.deepEqual(harness.icons, [{ icon: 'a.png', tint: TINT }, { icon: 'b.png', icon_size: 32, tint: TINT }]);
 });
 
@@ -147,7 +169,7 @@ for (const [type, name] of [
   test(`without the vanilla ${type} ${name}, nothing is added`, () => {
     const raw = fixture();
     delete raw[type][name];
-    const result = runDataStage(DIR, { raw });
+    const result = run({ raw });
     assert.equal(result.raw.armor?.['edk-drone-harness'], undefined);
     assert.equal(result.raw['roboport-equipment']?.['edk-harness-roboport'], undefined);
     assert.equal(result.raw['equipment-grid'], undefined);
@@ -158,7 +180,7 @@ for (const [type, name] of [
 test('without the vanilla Chest capsule, the kit is still added but the crate is not', () => {
   const raw = fixture();
   delete raw.container['crash-site-chest-1'];
-  const result = runDataStage(DIR, { raw });
+  const result = run({ raw });
   assert.ok(result.raw.armor['edk-drone-harness']);
   assert.equal(result.raw.container?.['edk-supply-crate'], undefined);
   assert.match(result.logs.join('\n'), /goes to the first player/);

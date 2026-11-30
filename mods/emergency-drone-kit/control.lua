@@ -8,6 +8,8 @@
 --   https://lua-api.factorio.com/latest/classes/LuaSurface.html (find_non_colliding_position, create_entity)
 local CRATE = "edk-supply-crate"
 local SHIP = "crash-site-spaceship"
+local ROBOPORT = "edk-harness-roboport"
+local NO_FUEL = settings.startup["edk-no-fuel"].value
 local KIT = {
   {name = "edk-drone-harness", count = 1},
   {name = "edk-harness-roboport", count = 1},
@@ -101,6 +103,22 @@ end)
 script.on_load(function()
   if storage.place_crate_for then watch_ticks(true) end
 end)
+
+-- "Harness Roboport needs no fuel": the roboport doesn't refuel itself (data.lua), so it is kept charged here, every
+-- second, for each player wearing the harness (LuaEquipment.energy is writable). It charges robots at 2MW at most (4
+-- spots at 500kW), so its 10MJ store doesn't run out in between. A startup setting is the same for every player and
+-- every load, so registering on it needs nothing in on_load.
+local function top_up()
+  for _, player in pairs(game.players) do
+    local character = player.character
+    local armor = character and character.get_inventory(defines.inventory.character_armor)
+    local stack = armor and armor[1]
+    local grid = stack and stack.valid_for_read and stack.grid
+    local roboport = grid and grid.find(ROBOPORT)
+    if roboport then roboport.energy = roboport.max_energy end
+  end
+end
+if NO_FUEL then script.on_nth_tick(60, top_up) end
 
 -- The crash site can be turned off after on_init, by the scenario or another mod, so it is checked here.
 script.on_event(defines.events.on_player_created, function(event)

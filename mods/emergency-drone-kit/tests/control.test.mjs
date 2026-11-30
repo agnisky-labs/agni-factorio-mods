@@ -16,8 +16,9 @@ const VANILLA_PARTS = [{ name: 'crash-site-spaceship-wreck-big-1' }, { name: 'cr
  * A new freeplay game, as it is when mods' on_init runs (freeplay's own on_init has already run). `ship` is the crashed
  * ship freeplay will have made by the time on_tick runs (the mock doesn't run freeplay itself).
  */
-function newGame({ disable_crashsite = false, items = ITEMS, entities = [CRATE], ship = true, ...rest } = {}) {
+function newGame({ disable_crashsite = false, items = ITEMS, entities = [CRATE], ship = true, noFuel = false, ...rest } = {}) {
   return {
+    settings: { 'edk-no-fuel': noFuel },
     items,
     entities,
     ship,
@@ -124,6 +125,33 @@ test('a scenario without freeplay: nothing happens and nothing errors', () => {
   assert.deepEqual(result.world.players[0].inventory, {});
   assert.deepEqual(result.world.crates, {});
   assert.ok(!result.registered.includes('on_tick'));
+});
+
+// A player wearing the harness with the roboport in it, its store at `energy` of 10MJ.
+const wearing = (energy, name = 'edk-harness-roboport') => ({
+  character: { armor: { grid: [{ name, energy, max_energy: 10e6 }] } },
+});
+const topUp = ['on_nth_tick', { nth_tick: 60 }];
+
+test('"needs no fuel" on: every second, each player wearing the harness has the roboport charged full', () => {
+  const players = [wearing(2e6), wearing(9.5e6), {}, { character: {} }, wearing(1e6, 'personal-roboport-equipment')];
+  const { world, registered } = runControl(DIR, { world: newGame({ noFuel: true, players }), events: [topUp] });
+  assert.ok(registered.includes('nth_tick 60'));
+  assert.equal(world.players[0].character.armor.grid[0].energy, 10e6);
+  assert.equal(world.players[1].character.armor.grid[0].energy, 10e6);
+  assert.equal(world.players[4].character.armor.grid[0].energy, 1e6, 'other roboports are left alone');
+});
+
+test('"needs no fuel" off (the default): nothing is charged, and nothing runs every second', () => {
+  const { world, registered } = runControl(DIR, { world: newGame({ players: [wearing(2e6)] }), events: [topUp] });
+  assert.ok(!registered.some((name) => name.startsWith('nth_tick')));
+  assert.equal(world.players[0].character.armor.grid[0].energy, 2e6);
+});
+
+test('"needs no fuel" stays on after a save and load', () => {
+  const events = [['save and load'], topUp];
+  const { world } = runControl(DIR, { world: newGame({ noFuel: true, players: [wearing(0)] }), events });
+  assert.equal(world.players[0].character.armor.grid[0].energy, 10e6);
 });
 
 test('an item missing from the game (removed by another mod): no kit, and a log line', () => {
