@@ -13,10 +13,12 @@
     "link": "node scripts/link.mjs",
     "smoke": "node scripts/smoke.mjs",
     "changelog": "node scripts/changelog-section.mjs",
-    "api-diff": "node scripts/api-diff.mjs"
+    "api-diff": "node scripts/api-diff.mjs",
+    "thumbnail": "node scripts/thumbnail.mjs"
   },
   "devDependencies": {
     "fengari": "^0.1.5",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.3",
+    "sharp": "^0.35.6"
   }
 }

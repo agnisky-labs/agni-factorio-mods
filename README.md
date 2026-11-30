@@ -26,6 +26,9 @@ Set `FACTORIO_BIN` to the game executable. Add `--space-age` to load with Space 
 
 Lua linting (luacheck) only runs on GitHub.
 
+`npm run thumbnail -- <mod>` builds `mods/<mod>/thumbnail.png` from the icon in `art/<mod>/icon.svg`, in the same style for
+every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it with `offsetX` and `offsetY`.
+
 ## Releasing
 
 1. `npm run version -- bulk-materials patch` (or minor, major, x.y.z). This sets the version in `info.json` and adds a section

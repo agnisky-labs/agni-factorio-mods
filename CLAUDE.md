@@ -29,6 +29,8 @@ small, tested, checked in the real game, and every word a player reads is approv
 | `tests/` | Checks every mod gets: info.json, changelog format, settings against locale, the zip, the writing check. |
 | `scripts/` | The npm scripts. `scripts/lib/lua.mjs` runs a mod's Lua in Node against mock `data.raw`. |
 | `docs/factorio-updates/` | `api-diff` reports, one per Factorio version change. |
+| `art/<name>/` | A mod's thumbnail sources: the maintainer's `icon.svg`, `thumbnail.json`, earlier `rounds/` and `drafts/`. Not packaged. |
+| `art/brand/` | The Agni Sky mark from https://brand.agnisky.com, used in every thumbnail. Never edited. |
 | `archive/<name>/` | Zips from before GitHub Releases. Never changed or read. |
 
 ## Commands
@@ -36,6 +38,7 @@ small, tested, checked in the real game, and every word a player reads is approv
 - `npm test`: every check, in Node (Lua runs in fengari).
 - `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
 - `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
+- `npm run thumbnail -- <mod>`: builds `mods/<mod>/thumbnail.png` from `art/<mod>/` in the house style (sharp renders it).
 - `npm run smoke [-- --space-age]` with `FACTORIO_BIN` set (locally: `D:/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio.exe`):
   loads the mods in the real game, checks every prototype a mod looks up exists, and runs `mods/<mod>/tests/smoke-check.mjs`.
 - `npm run api-diff -- <from> <to> [<mod>]` with `FACTORIO_DATA` (the game's `data` folder) or `FACTORIO_BIN`.
@@ -60,3 +63,4 @@ entries), then change `factorio_version` in `info.json` together with `FACTORIO_
 - `/release`: a release of one mod.
 - `/new-mod`: a new mod under `mods/`.
 - `/bulk-materials-add-item`: another item in Bulk Materials.
+- `/thumbnail`: a mod's thumbnail, from the maintainer's SVG, in the house style.
