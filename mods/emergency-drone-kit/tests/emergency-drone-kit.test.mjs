@@ -42,13 +42,19 @@ function fixture() {
       },
     },
     container: {
-      'crash-site-spaceship-wreck-big-2': {
+      // The Chest capsule. Vanilla gives it no localised_name; one is set here, as the big wreck has, to check the crate
+      // doesn't take another prototype's name (it showed as "Big spaceship wreck" when copied from that wreck).
+      'crash-site-chest-1': {
         type: 'container',
-        name: 'crash-site-spaceship-wreck-big-2',
-        inventory_size: 2,
-        inventory_type: 'normal',
-        minable: { mining_time: 1.25 },
-        max_health: 150,
+        name: 'crash-site-chest-1',
+        localised_name: ['entity-name.crash-site-chest-1'],
+        icon: '__base__/graphics/icons/crash-site-chest.png',
+        flags: ['placeable-neutral', 'player-creation'],
+        hidden: true,
+        max_health: 350,
+        minable: { mining_time: 1 },
+        fast_replaceable_group: 'container',
+        inventory_size: 48,
       },
     },
     item: {
@@ -107,15 +113,18 @@ for (const [variant, mods] of Object.entries(MODS)) {
       assert.deepEqual(item.icons, [{ icon: '__base__/graphics/icons/personal-roboport-equipment.png', tint: TINT }]);
     });
 
-    test('the Crashed Supply Crate is the vanilla wreck with 6 slots', () => {
+    test('the Crashed Supply Crate is the Chest capsule with its own name, 6 slots, no bar and no fast-replace', () => {
       const crate = raw.container['edk-supply-crate'];
+      assert.equal(crate.localised_name, undefined, 'named by [entity-name] edk-supply-crate, not the copied prototype');
       assert.equal(crate.inventory_size, 6);
       assert.equal(crate.inventory_type, 'normal');
-      assert.deepEqual(crate.minable, { mining_time: 1.25 });
+      assert.equal(crate.fast_replaceable_group, undefined);
+      assert.equal(crate.icon, '__base__/graphics/icons/crash-site-chest.png');
+      assert.deepEqual(crate.minable, { mining_time: 1 });
     });
 
     test('the vanilla prototypes are unchanged', () => {
-      assert.deepEqual(raw.container['crash-site-spaceship-wreck-big-2'], vanilla.container['crash-site-spaceship-wreck-big-2']);
+      assert.deepEqual(raw.container['crash-site-chest-1'], vanilla.container['crash-site-chest-1']);
       assert.deepEqual(raw.armor['light-armor'], vanilla.armor['light-armor']);
       assert.deepEqual(raw['roboport-equipment']['personal-roboport-equipment'], vanilla['roboport-equipment']['personal-roboport-equipment']);
       assert.deepEqual(raw.item['personal-roboport-equipment'], vanilla.item['personal-roboport-equipment']);
@@ -146,9 +155,9 @@ for (const [type, name] of [
   });
 }
 
-test('without the vanilla wreck, the kit is still added but the crate is not', () => {
+test('without the vanilla Chest capsule, the kit is still added but the crate is not', () => {
   const raw = fixture();
-  delete raw.container['crash-site-spaceship-wreck-big-2'];
+  delete raw.container['crash-site-chest-1'];
   const result = runDataStage(DIR, { raw });
   assert.ok(result.raw.armor['edk-drone-harness']);
   assert.equal(result.raw.container?.['edk-supply-crate'], undefined);

@@ -1,6 +1,6 @@
 -- The Drone Harness (armor) and the Harness Roboport (equipment and its item), copied from the vanilla light armor and
--- personal roboport, and the Crashed Supply Crate that holds them at the crash site, copied from a vanilla wreck piece,
--- so all of it uses the vanilla graphics and sounds.
+-- personal roboport, and the Crashed Supply Crate that holds them at the crash site, copied from a vanilla crash-site
+-- chest, so all of it uses the vanilla graphics and sounds.
 --   https://lua-api.factorio.com/latest/prototypes/ArmorPrototype.html
 --   https://lua-api.factorio.com/latest/prototypes/EquipmentGridPrototype.html
 --   https://lua-api.factorio.com/latest/prototypes/RoboportEquipmentPrototype.html
@@ -85,15 +85,20 @@ data:extend({
   item,
 })
 
--- The crate: a wreck piece freeplay places among the others (control.lua). 6 slots: the kit takes 4, and freeplay may put
--- some of its debris items in any wreck piece with an inventory (core/lualib/crash-site.lua, insert_items_randomly).
-local wreck = data.raw["container"]["crash-site-spaceship-wreck-big-2"]
-if wreck then
-  local crate = copy(wreck)
+-- The crate: the vanilla "Chest capsule" (crash-site-chest-1), which freeplay doesn't use. control.lua places it by the
+-- ship, so freeplay's debris never goes in it. 6 slots: the kit takes 4, with room if another mod makes stacks smaller.
+-- No limiter bar (inventory_type "normal", as on the wrecks), and no fast-replacing with chests.
+local chest = data.raw["container"]["crash-site-chest-1"]
+if chest then
+  local crate = copy(chest)
   crate.name = CRATE
+  crate.localised_name = nil
+  crate.localised_description = nil
   crate.inventory_size = 6
+  crate.inventory_type = "normal"
+  crate.fast_replaceable_group = nil
   crate.factoriopedia_simulation = nil
   data:extend({crate})
 else
-  log("Emergency Drone Kit: the vanilla wreck crash-site-spaceship-wreck-big-2 is missing, so the kit goes to the first player")
+  log("Emergency Drone Kit: the vanilla crash-site-chest-1 is missing, so the kit goes to the first player")
 end

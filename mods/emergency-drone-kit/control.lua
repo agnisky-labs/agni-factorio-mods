@@ -1,10 +1,13 @@
--- Puts the kit in a Crashed Supply Crate at the crash site of a new freeplay game. Freeplay's remote interface
--- (data/base/script/freeplay/freeplay.lua) chooses which wreck pieces it scatters around the ship, so the crate is added
--- to that list; the mod fills it, the tick after freeplay has made the crash site. With the crash site turned off, or no
--- crate to be found, the first player gets the kit instead. Existing saves and other scenarios get nothing.
+-- Puts the kit in a Crashed Supply Crate by the crashed ship of a new freeplay game. Freeplay makes the crash site when
+-- its first player is created (data/base/script/freeplay/freeplay.lua); the tick after, the mod places the crate next to
+-- the ship and fills it. Freeplay never knows about the crate, so none of its debris goes in it. With the crash site turned
+-- off, or no ship or room to be found, the first player gets the kit instead. Existing saves and other scenarios get
+-- nothing.
 --   https://lua-api.factorio.com/latest/classes/LuaBootstrap.html (on_init, on_load, on_event)
 --   https://lua-api.factorio.com/latest/classes/LuaRemote.html
+--   https://lua-api.factorio.com/latest/classes/LuaSurface.html (find_non_colliding_position, create_entity)
 local CRATE = "edk-supply-crate"
+local SHIP = "crash-site-spaceship"
 local KIT = {
   {name = "edk-drone-harness", count = 1},
   {name = "edk-harness-roboport", count = 1},
@@ -12,10 +15,11 @@ local KIT = {
   {name = "coal", count = 10},
 }
 
--- As freeplay places its big wrecks (core/lualib/crash-site.lua, default_ship_parts).
-local CRATE_PART = {name = CRATE, angle_deviation = 0.1, max_distance = 25, min_separation = 2, explosion_count = 1, fire_count = 1}
+-- Where to look for room, from the ship's centre: below it (its collision box reaches 4.5 tiles down), within 10 tiles.
+local CRATE_OFFSET = {x = 0, y = 7}
+local SEARCH_RADIUS = 10
 
-local FREEPLAY_FUNCTIONS = {"get_ship_parts", "set_ship_parts", "get_init_ran", "get_disable_crashsite"}
+local FREEPLAY_FUNCTIONS = {"get_init_ran", "get_disable_crashsite"}
 
 -- remote.call errors on an unknown interface or function (LuaRemote.call), so check every one first.
 local function has_freeplay()
@@ -49,6 +53,18 @@ local function give(entity, items)
   end
 end
 
+-- The crate by the ship, or nil when there is no ship, no room, or the crate can't be made. Neutral like freeplay's
+-- wrecks (create_entity's force defaults to enemy).
+local function place_crate(surface)
+  if not prototypes.entity[CRATE] then return nil end
+  local ship = surface.find_entities_filtered{name = SHIP, limit = 1}[1]
+  if not ship then return nil end
+  local near = {x = ship.position.x + CRATE_OFFSET.x, y = ship.position.y + CRATE_OFFSET.y}
+  local position = surface.find_non_colliding_position(CRATE, near, SEARCH_RADIUS, 0.5, true)
+  if not position then return nil end
+  return surface.create_entity{name = CRATE, position = position, force = "neutral"}
+end
+
 local on_tick
 
 -- A handler registered only sometimes must be registered again when a save loads, or multiplayer desyncs (on_load).
@@ -59,15 +75,15 @@ end
 -- The tick after the first player was created: freeplay has made the crash site by now, whichever script ran first.
 on_tick = function()
   watch_ticks(false)
-  local player = game.get_player(storage.fill_crate_for)
-  storage.fill_crate_for = nil
+  local player = game.get_player(storage.place_crate_for)
+  storage.place_crate_for = nil
   local items = kit()
   if not (items and player) then return end
-  local crate = player.surface.find_entities_filtered{name = CRATE, limit = 1}[1]
+  local crate = place_crate(player.surface)
   if crate then
     give(crate, items)
   else
-    log("Emergency Drone Kit: no Crashed Supply Crate at the crash site, so the kit goes to the first player")
+    log("Emergency Drone Kit: no room for the crate by the crashed ship, so the kit goes to the first player")
     give(player, items)
   end
 end
@@ -79,18 +95,11 @@ script.on_init(function()
   -- #game.players the same way when it migrates an old save (freeplay.lua, on_configuration_changed).
   if remote.call("freeplay", "get_init_ran") or #game.players > 0 then return end
   if not kit() then return end
-
-  -- Freeplay's on_init has already set its list, and other mods may have changed it: add to it.
-  if prototypes.entity[CRATE] then
-    local parts = remote.call("freeplay", "get_ship_parts") or {}
-    parts[#parts + 1] = CRATE_PART
-    remote.call("freeplay", "set_ship_parts", parts)
-  end
   storage.first_player_pending = true
 end)
 
 script.on_load(function()
-  if storage.fill_crate_for then watch_ticks(true) end
+  if storage.place_crate_for then watch_ticks(true) end
 end)
 
 -- The crash site can be turned off after on_init, by the scenario or another mod, so it is checked here.
@@ -98,12 +107,12 @@ script.on_event(defines.events.on_player_created, function(event)
   if not storage.first_player_pending then return end
   storage.first_player_pending = false
   if not has_freeplay() then return end
-  if remote.call("freeplay", "get_disable_crashsite") or not prototypes.entity[CRATE] then
+  if remote.call("freeplay", "get_disable_crashsite") then
     local items = kit()
     local player = game.get_player(event.player_index)
     if items and player then give(player, items) end
     return
   end
-  storage.fill_crate_for = event.player_index
+  storage.place_crate_for = event.player_index
   watch_ticks(true)
 end)

@@ -257,15 +257,32 @@ local function holder(data, fields)
   return fields
 end
 
+-- Entities on the surface: freeplay's crashed ship when world.ship is set, and containers made by create_entity
+-- (world.crates, each { name, position, force, inventory }; their space is world.crate_space, default 1000).
+-- find_non_colliding_position finds the centre it's given unless world.no_room is set.
 world.crates = world.crates or {}
 local crates = {}
-for i, data in ipairs(world.crates) do crates[i] = holder(data, { name = data.name }) end
+local ship = world.ship and { name = "crash-site-spaceship", position = { x = -5, y = -6 } } or nil
 function surface.find_entities_filtered(filter)
   local found = {}
-  for _, crate in ipairs(crates) do
-    if crate.name == filter.name and (not filter.limit or #found < filter.limit) then found[#found + 1] = crate end
+  local candidates = { ship }
+  for _, crate in ipairs(crates) do candidates[#candidates + 1] = crate end
+  for _, entity in pairs(candidates) do
+    if entity.name == filter.name and (not filter.limit or #found < filter.limit) then found[#found + 1] = entity end
   end
   return found
+end
+function surface.find_non_colliding_position(name, center, radius, precision, force_to_tile_center)
+  if world.no_room then return nil end
+  return { x = center.x or center[1], y = center.y or center[2] }
+end
+function surface.create_entity(params)
+  local data = { name = params.name, position = params.position, force = params.force, space = world.crate_space }
+  world.crates[#world.crates + 1] = data
+  local crate = holder(data, { name = params.name })
+  crate.position = params.position
+  crates[#crates + 1] = crate
+  return crate
 end
 
 local players = {}
@@ -328,10 +345,10 @@ end
  * Runs a mod's control.lua against the mock runtime, then fires `events` in order: [name, event?], where name is 'on_init',
  * an event name ('on_player_created' with { player_index }, 'on_tick'), 'set freeplay' with fields to change in freeplay's
  * state, or 'save and load'. `world` sets the game: { items: [item names], entities: [entity names], players: [{ space }]
- * (there from the start), joining: [{ space }] (players on_player_created adds, by index), crates: [{ name, space }]
- * (containers on the surface), freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
- * Returns { world, storage, logs, registered }: the world afterwards (each player's and crate's inventory, world.spilled),
- * and the events with a handler at the end.
+ * (there from the start), joining: [{ space }] (players on_player_created adds, by index), ship (freeplay's crashed ship
+ * is on the surface), crate_space, no_room, freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
+ * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory, world.crates the mod made
+ * with theirs, world.spilled), and the events with a handler at the end.
  */
 export function runControl(dir, { world = {}, events = [] } = {}) {
   const L = lauxlib.luaL_newstate();
