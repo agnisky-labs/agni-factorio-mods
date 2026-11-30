@@ -86,7 +86,8 @@ item.icon = nil
 item.icon_size = nil
 item.icons = tinted_icons(roboport_item)
 item.place_as_equipment_result = ROBOPORT
-item.localised_description = nil
+-- With "needs no fuel", it burns nothing, so it is described by its own locale key.
+item.localised_description = NO_FUEL and {"item-description.edk-harness-roboport-no-fuel"} or nil
 item.order = (roboport_item.order or "") .. "-z[" .. ROBOPORT .. "]"
 
 data:extend({

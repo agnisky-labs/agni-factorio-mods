@@ -26,6 +26,15 @@ test('"needs no fuel" off: the "no fuel" icon shows (render_no_power_icon left a
   assert.equal(burner.render_no_power_icon, undefined);
 });
 
+test('the Harness Roboport item is described by its own text with "needs no fuel" on, and the locale has both', () => {
+  const off = run({ raw: fixture() }).raw.item['edk-harness-roboport'];
+  const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw.item['edk-harness-roboport'];
+  assert.equal(off.localised_description, undefined, 'its own [item-description] edk-harness-roboport');
+  assert.deepEqual(on.localised_description, ['item-description.edk-harness-roboport-no-fuel']);
+  const en = readLocale(DIR).en['item-description'];
+  assert.ok(en['edk-harness-roboport'] && en['edk-harness-roboport-no-fuel']);
+});
+
 test('"needs no fuel" on: no "no fuel" icon, and otherwise the same', () => {
   const off = run({ raw: fixture() }).raw['roboport-equipment']['edk-harness-roboport'];
   const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw['roboport-equipment']['edk-harness-roboport'];

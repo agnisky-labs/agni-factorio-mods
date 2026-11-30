@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "title": "Emergency Drone Kit",
   "author": "Agentwhisky",
-  "description": "Start a new game with 50 construction robots in the crashed ship, and a harness to carry and charge them. The harness burns fuel, has no armor value and takes no other equipment.",
+  "description": "Start a new game with 50 construction robots and a Drone Harness with a preinstalled roboport and emergency fuel. The roboport burns the fuel in its slot and tops it up from your inventory with the same fuel. The harness has no armor value and takes no other equipment.",
   "factorio_version": "2.1",
   "dependencies": ["base >= 2.1.0"]
 }
