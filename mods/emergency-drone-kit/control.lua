@@ -19,7 +19,9 @@ local REFILL_TO = 5
 --   kits                  this game gives kits (a new freeplay game)
 --   first_player_pending  the next player created is the first one
 --   place_crate_for       the player whose crate is placed on the next tick
---   fuel_seen             per player, the fuel slot at the last check (created when first needed)
+--   fuel_choice           per player, the fuel they chose for their roboport (created when first needed)
+--   fuel_window           per player, while their roboport's window is open: what its slot held and what was burning
+--                         when it opened (created when first needed)
 
 
 -- Freeplay ----------------------------------------------------------------------------------------------------------
@@ -141,49 +143,67 @@ end
 
 -- Fuel --------------------------------------------------------------------------------------------------------------
 
---- Energy left in the piece burning, or 0. A new piece starts full, so this goes up when the burner takes a piece.
-local function burning_energy(burner)
-    if burner.currently_burning then
-        return burner.remaining_burning_fuel
-    end
-    return 0
+-- The player chooses the fuel in the roboport's own window, the only place its slot can be changed: whatever the slot
+-- holds when they close it is their choice, and an empty slot means none. Outside that window, an empty slot means the
+-- burner used the fuel up, so it is refilled with the chosen fuel.
+
+local function fuel_storage()
+    storage.fuel_choice = storage.fuel_choice or {}
+    storage.fuel_window = storage.fuel_window or {}
 end
 
-local function burning_fuel(burner)
-    local burning = burner.currently_burning
-    return {name = burning.name.name, quality = burning.quality.name}
-end
-
---- The fuel to keep in the slot, or nil to leave it empty. `seen` is what the last check found.
---- The burner only takes a piece from the slot when it starts a new one. So when the slot is empty, the burner took the
---- last piece if a new one started since the last check; otherwise the player took the fuel out.
-local function fuel_to_keep(burner, seen)
+local function slot_fuel(burner)
     local slot = burner.inventory[1]
     if slot.valid_for_read then
         return {name = slot.name, quality = slot.quality.name}
     end
+    return nil
+end
 
-    local new_piece = burner.currently_burning ~= nil and burning_energy(burner) > (seen and seen.energy or 0)
-
-    -- Never checked yet: a single piece put in an idle burner is burning at once
-    if not seen then
-        return burner.currently_burning and burning_fuel(burner) or nil
-    end
-
-    -- The player took the fuel out earlier: wait until they put a piece in again
-    if seen.stopped then
-        return new_piece and burning_fuel(burner) or nil
-    end
-
-    -- The slot ran dry with none left in the inventory: keep the same fuel for when there is some
-    if seen.count == 0 then
-        return seen.fuel
-    end
-
-    if seen.count == 1 and new_piece then
-        return seen.fuel
+local function burning_fuel(burner)
+    local burning = burner.currently_burning
+    if burning then
+        return {name = burning.name.name, quality = burning.quality.name}
     end
     return nil
+end
+
+local function same_fuel(a, b)
+    return a ~= nil and b ~= nil and a.name == b.name and a.quality == b.quality
+end
+
+--- False when the fuel or its quality no longer exists, because the mod that added it was removed
+local function fuel_exists(fuel)
+    return prototypes.item[fuel.name] ~= nil and prototypes.quality[fuel.quality] ~= nil
+end
+
+--- What the slot held, and what was burning, when the player opened the roboport's window
+local function open_fuel_window(player_index, burner)
+    local burning = burning_fuel(burner)
+    storage.fuel_window[player_index] = {
+        fuel = slot_fuel(burner),
+        burning = burning,
+        energy = burning and burner.remaining_burning_fuel or 0,
+    }
+end
+
+--- The player closed the window: what they left in the slot is their choice. An empty slot means none, except that a
+--- single piece put in an idle burner is taken to burn at once. So a new piece burning, of a fuel the player didn't
+--- just take out, counts as choosing that fuel.
+local function choose_fuel(player_index, burner)
+    local opened = storage.fuel_window[player_index] or {}
+    storage.fuel_window[player_index] = nil
+
+    local fuel = slot_fuel(burner)
+    local burning = burning_fuel(burner)
+    if not fuel and burning then
+        local new_piece = not same_fuel(burning, opened.burning) or burner.remaining_burning_fuel > (opened.energy or 0)
+        if new_piece and not same_fuel(burning, opened.fuel) then
+            fuel = burning
+        end
+    end
+
+    storage.fuel_choice[player_index] = fuel
 end
 
 --- Moves the fuel from the player's inventory into the slot, up to REFILL_TO or what a stack holds.
@@ -210,18 +230,36 @@ local function top_up(character, burner, fuel)
 end
 
 --- Keeps the slot topped up with the fuel the player chose. Never takes any other fuel.
-local function refuel(player_index, character, burner)
-    storage.fuel_seen = storage.fuel_seen or {}
-    local fuel = fuel_to_keep(burner, storage.fuel_seen[player_index])
-    local energy = burning_energy(burner)
+local function refuel(player, character, burner)
+    fuel_storage()
+    local index = player.index
+    local window_open = storage.fuel_window[index]
+
+    -- on_gui_closed isn't raised when the player dies or leaves with the window open
+    if window_open and player.opened_gui_type ~= defines.gui_type.equipment then
+        choose_fuel(index, burner)
+        window_open = false
+    end
+
+    local fuel = slot_fuel(burner)
+    if fuel then
+        storage.fuel_choice[index] = fuel
+    elseif window_open then
+        -- Emptied in the window: the player decides when they close it
+        return
+    else
+        fuel = storage.fuel_choice[index]
+    end
 
     if not fuel then
-        storage.fuel_seen[player_index] = {stopped = true, energy = energy}
+        return
+    end
+    if not fuel_exists(fuel) then
+        storage.fuel_choice[index] = nil
         return
     end
 
-    local count = top_up(character, burner, fuel)
-    storage.fuel_seen[player_index] = {fuel = fuel, count = count, energy = energy}
+    top_up(character, burner, fuel)
 end
 
 --- The Harness Roboport the player is wearing, and their character
@@ -248,7 +286,7 @@ local function update_harnesses()
         if roboport and no_fuel then
             roboport.energy = math.min(roboport.max_energy, roboport.energy + constants.burner_power)
         elseif roboport and roboport.burner then
-            refuel(player.index, character, roboport.burner)
+            refuel(player, character, roboport.burner)
         end
     end
 end
@@ -353,7 +391,7 @@ script.on_configuration_changed(function()
     if storage.first_player_pending == nil then
         storage.first_player_pending = false
     end
-    storage.fuel_seen = storage.fuel_seen or {}
+    fuel_storage()
 end)
 
 --- The first player's kit goes in the crate (placed next tick), everyone else's in their inventory
@@ -378,6 +416,34 @@ script.on_event(defines.events.on_player_created, function(event)
     end
 
     give_kit(player)
+end)
+
+--- The Harness Roboport's own window, where its fuel slot is
+local function is_roboport_window(event)
+    local equipment = event.equipment
+    return event.gui_type == defines.gui_type.equipment
+        and equipment ~= nil and equipment.valid and equipment.name == constants.roboport
+end
+
+script.on_event(defines.events.on_gui_opened, function(event)
+    if is_roboport_window(event) and event.equipment.burner then
+        fuel_storage()
+        open_fuel_window(event.player_index, event.equipment.burner)
+    end
+end)
+
+script.on_event(defines.events.on_gui_closed, function(event)
+    if is_roboport_window(event) and event.equipment.burner then
+        fuel_storage()
+        choose_fuel(event.player_index, event.equipment.burner)
+    end
+end)
+
+--- Another harness, or none: its own slot decides from the next check
+script.on_event(defines.events.on_player_armor_inventory_changed, function(event)
+    fuel_storage()
+    storage.fuel_choice[event.player_index] = nil
+    storage.fuel_window[event.player_index] = nil
 end)
 
 script.on_nth_tick(60, update_harnesses)

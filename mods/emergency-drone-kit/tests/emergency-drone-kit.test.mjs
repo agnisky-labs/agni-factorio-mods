@@ -172,7 +172,14 @@ for (const [variant, mods] of Object.entries(MODS)) {
       assert.deepEqual(roboport.categories, ['edk-harness']);
       assert.equal(roboport.take_result, 'edk-harness-roboport');
       // auto_refuel off: the burner never takes fuel by itself; control.lua tops up the fuel the player put in its slot.
-      assert.deepEqual(roboport.burner, { type: 'burner', fuel_categories: ['chemical'], fuel_inventory_size: 1, auto_refuel: false });
+      // A quarter of each fuel's energy: it burns four times as fast as in a vanilla burner
+      assert.deepEqual(roboport.burner, {
+        type: 'burner',
+        fuel_categories: ['chemical'],
+        fuel_inventory_size: 1,
+        auto_refuel: false,
+        effectivity: 0.25,
+      });
       assert.equal(roboport.power, '750kW');
       assert.equal(roboport.energy_source.buffer_capacity, '35MJ');
       assert.equal(roboport.spawn_minimum, '1MJ');

@@ -209,79 +209,157 @@ test('every second, the fuel slot is topped up to 5 with the fuel already in it,
   assert.equal(pocket(world, 'solid-fuel'), 10);
 });
 
-test('an empty fuel slot with nothing burning is left empty', () => {
+// Player 1's harness, changed between seconds: its fuel slot, and their first pocket stack (the lists themselves are
+// kept, as the mock's inventories hold them).
+const slotPath = ['players', 1, 'character', 'armor', 'grid', 1, 'burner', 'slot'];
+const setSlot = (slot) => ['set', { path: slotPath, value: slot }];
+const burningPath = ['players', 1, 'character', 'armor', 'grid', 1, 'burner', 'burning'];
+const setBurning = (burning) => ['set', { path: burningPath, value: burning }];
+const setPockets = (stack) => ['set', { path: ['players', 1, 'character', 'pockets', 1], value: stack }];
+// The roboport's own window, opened and closed by player 1
+const openWindow = [
+  ['set', { path: ['players', 1, 'opened_gui_type'], value: 'equipment' }],
+  ['on_gui_opened', { player_index: 1, gui_type: 'equipment', worn_equipment: 'edk-harness-roboport' }],
+];
+const closeWindow = [
+  ['set', { path: ['players', 1, 'opened_gui_type'], value: null }],
+  ['on_gui_closed', { player_index: 1, gui_type: 'equipment', worn_equipment: 'edk-harness-roboport' }],
+];
+
+test('a harness put on with an empty slot is left empty until the player puts fuel in', () => {
   const pockets = [{ name: 'coal', count: 50 }];
   const { world } = runControl(DIR, { world: newGame({ players: [wearing({ pockets })] }), events: [second, second] });
   assert.equal(roboport(world).burner.slot, undefined);
   assert.equal(pocket(world, 'coal'), 50);
 });
 
-// The burner of player 1, changed between seconds: an empty slot and what is burning (remaining of 2MJ wood).
-const burnerPath = ['players', 1, 'character', 'armor', 'grid', 1, 'burner'];
-const setBurner = (burning) => ['set', { path: burnerPath, value: { burning } }];
-const woodBurning = (remaining) => ({ name: 'wood', remaining });
-const WOOD = 2e6;
-// Player 1's first pocket stack (the list itself is kept, as the mock's inventory holds it).
-const setPockets = (stack) => ['set', { path: ['players', 1, 'character', 'pockets', 1], value: stack }];
+test('the burner used the slot up (any number of pieces, as fast fuels burn several a second): refilled', () => {
+  const pockets = [{ name: 'spoilage', count: 40 }];
+  const players = [wearing({ slot: { name: 'spoilage', count: 5 }, pockets })];
+  const events = [second, setSlot(null), second];
+  const { world } = runControl(DIR, { world: newGame({ players, items: [...ITEMS, 'spoilage'] }), events });
+  assert.deepEqual(roboport(world).burner.slot, { name: 'spoilage', quality: 'normal', count: 5 });
+  assert.equal(pocket(world, 'spoilage'), 35, 'the slot started full, so only the refill took any');
+});
 
-test('a single piece put in an idle burner is taken at once to burn: the slot is still refilled with it', () => {
-  const players = [wearing({ pockets: [{ name: 'wood', count: 20 }, { name: 'coal', count: 50 }] })];
-  const events = [setBurner(woodBurning(WOOD - 100e3)), second];
+test('the slot ran dry with none in the pockets: it is refilled once the player has some again', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 1 } })];
+  const events = [second, setSlot(null), second, second, setPockets({ name: 'coal', count: 20 }), second];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot.count, 5);
+  assert.equal(pocket(world, 'coal'), 15);
+});
+
+test('the player empties the slot in its window and closes it: it stays empty, for good', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 } })];
+  const events = [
+    second,
+    ...openWindow,
+    setSlot(null),
+    setPockets({ name: 'coal', count: 5 }), // the coal went back to their pockets
+    second, // still open: the empty slot waits
+    ...closeWindow,
+    second,
+    second,
+  ];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot, undefined);
+  assert.equal(pocket(world, 'coal'), 5);
+});
+
+test('the player puts a different fuel in its window: that fuel is topped up from then on', () => {
+  const pockets = [{ name: 'wood', count: 20 }, { name: 'coal', count: 20 }];
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets })];
+  const events = [
+    ...openWindow,
+    setSlot({ name: 'wood', count: 1 }),
+    ...closeWindow,
+    setSlot(null), // the burner used it up
+    second,
+  ];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.deepEqual(roboport(world).burner.slot, { name: 'wood', quality: 'normal', count: 5 });
+  assert.equal(pocket(world, 'wood'), 15);
+  assert.equal(pocket(world, 'coal'), 20);
+});
+
+test('one piece put in an empty, idle roboport is burned at once: it still counts as the fuel chosen', () => {
+  const players = [wearing({ pockets: [{ name: 'coal', count: 20 }] })];
+  const events = [
+    ...openWindow, // empty slot, nothing burning
+    setBurning({ name: 'coal', remaining: 4e6 - 10e3 }), // the piece put in went straight into the burner
+    ...closeWindow,
+    second,
+  ];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot.count, 5);
+  assert.equal(pocket(world, 'coal'), 15);
+});
+
+test('switching to one piece of another fuel, burned at once: the new fuel is the one chosen', () => {
+  const pockets = [{ name: 'wood', count: 20 }, { name: 'coal', count: 20 }];
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, burning: { name: 'coal', remaining: 2e6 }, pockets })];
+  const events = [
+    ...openWindow,
+    setSlot(null), // the coal taken out, one wood put in, and the burner took the wood straight away
+    setBurning({ name: 'wood', remaining: 2e6 - 10e3 }),
+    ...closeWindow,
+    second,
+  ];
   const { world } = runControl(DIR, { world: newGame({ players }), events });
   assert.equal(roboport(world).burner.slot.name, 'wood');
-  assert.equal(roboport(world).burner.slot.count, 5);
-  assert.equal(pocket(world, 'wood'), 15);
-  assert.equal(pocket(world, 'coal'), 50);
+  assert.equal(pocket(world, 'coal'), 20);
 });
 
-test('the burner taking the last piece (one in the slot at the last check, a piece just started): refilled', () => {
-  const players = [wearing({ slot: { name: 'wood', count: 1 } })];
+test('emptying the slot while the burner takes another piece of the same fuel: still stopped', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, burning: { name: 'coal', remaining: 1e6 } })];
   const events = [
-    second, // the slot holds 1 and the pockets have no wood: nothing to top up, and 1 is recorded
-    setBurner(woodBurning(WOOD - 200e3)), // the burner took it within the last second
-    setPockets({ name: 'wood', count: 20 }),
+    ...openWindow,
+    setBurning({ name: 'coal', remaining: 4e6 - 10e3 }), // the burner took one of the 5
+    setSlot(null), // and the player took the other 4 out
+    setPockets({ name: 'coal', count: 4 }),
+    ...closeWindow,
     second,
   ];
   const { world } = runControl(DIR, { world: newGame({ players }), events });
-  assert.equal(roboport(world).burner.slot.count, 5);
-  assert.equal(pocket(world, 'wood'), 15);
+  assert.equal(roboport(world).burner.slot, undefined);
+  assert.equal(pocket(world, 'coal'), 4);
 });
 
-for (const [why, lastCount, remaining] of [
-  ['the player took several pieces out (5 at the last check), with an older piece burning', 5, WOOD / 2],
-  ['the player took several pieces out, the burner having just started a piece too', 5, WOOD - 100e3],
-  ['the player took the single piece out, with an older piece burning', 1, WOOD / 2],
-]) {
-  test(`taking the fuel out stops the refuelling, for good: ${why}`, () => {
-    // The piece burning at the last check is still the one burning: no new piece was taken
-    const players = [wearing({ slot: { name: 'wood', count: lastCount }, burning: woodBurning(remaining) })];
-    const events = [
-      second, // no wood in the pockets yet: the slot is seen holding lastCount
-      setBurner(woodBurning(remaining)), // the slot is now empty
-      setPockets({ name: 'wood', count: 20 }),
-      second,
-      second,
-      second, // the piece still looks the same (a paused burner): still stopped
-    ];
-    const { world } = runControl(DIR, { world: newGame({ players }), events });
-    assert.equal(roboport(world).burner.slot, undefined);
-    assert.equal(pocket(world, 'wood'), 20);
-  });
-}
-
-test('after the fuel was taken out, a new piece put in the slot (burning at once) starts the topping up again', () => {
-  const players = [wearing({ slot: { name: 'wood', count: 5 } })];
+test('the window closed without on_gui_closed (the player died or left): taken as closed at the next check', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets: [{ name: 'coal', count: 20 }] })];
   const events = [
+    ...openWindow,
+    setSlot(null),
+    ['set', { path: ['players', 1, 'opened_gui_type'], value: null }], // no on_gui_closed
     second,
-    setBurner(woodBurning(WOOD / 2)), // the player took the 5 out: stopped
-    setPockets({ name: 'coal', count: 20 }),
-    second,
-    setBurner({ name: 'coal', remaining: 4e6 - 50e3 }), // a piece of coal put in and taken at once by the burner
     second,
   ];
   const { world } = runControl(DIR, { world: newGame({ players }), events });
-  assert.deepEqual(roboport(world).burner.slot, { name: 'coal', quality: 'normal', count: 5 });
-  assert.equal(pocket(world, 'coal'), 15);
+  assert.equal(roboport(world).burner.slot, undefined, 'empty when it closed, so it stays empty');
+});
+
+test('another harness put on: its own slot decides, not the fuel chosen for the last one', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets: [{ name: 'coal', count: 20 }] })];
+  const events = [
+    second, // coal is the choice for the first harness
+    ['on_player_armor_inventory_changed', { player_index: 1 }],
+    setSlot(null), // the harness now worn has an empty slot
+    second,
+  ];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot, undefined);
+  assert.equal(pocket(world, 'coal'), 20);
+});
+
+test('a chosen fuel whose mod was removed is dropped, not a crash', () => {
+  const players = [wearing({ slot: { name: 'modded-fuel', count: 5 }, pockets: [{ name: 'modded-fuel', count: 20 }] })];
+  const events = [second, setSlot(null), second];
+  // The fuel isn't in the game (its mod was removed), though the slot and pockets still name it
+  const world = newGame({ players, items: ITEMS.filter((name) => name !== 'modded-fuel') });
+  const result = runControl(DIR, { world, events });
+  assert.equal(roboport(result.world).burner.slot, undefined);
+  assert.equal(pocket(result.world, 'modded-fuel'), 20);
 });
 
 test('a fuel that stacks to 1 (nuclear fuel): nothing is taken that the slot can\'t hold, so nothing is lost', () => {
@@ -291,38 +369,6 @@ test('a fuel that stacks to 1 (nuclear fuel): nothing is taken that the slot can
   const result = runControl(DIR, { world, events: [second, second, second] });
   assert.equal(roboport(result.world).burner.slot.count, 1);
   assert.equal(pocket(result.world, 'nuclear-fuel'), 5);
-});
-
-test('the slot ran dry with none in the pockets: it is topped up again once the player has some', () => {
-  const players = [wearing({ slot: { name: 'coal', count: 1 } })];
-  const events = [
-    second, // 1 in the slot, none in the pockets
-    setBurner({ name: 'coal', remaining: 4e6 - 100e3 }), // the burner took it
-    second,
-    setBurner({ name: 'coal', remaining: 2e6 }), // the piece burns down: no longer new, the slot still empty
-    second,
-    setPockets({ name: 'coal', count: 20 }), // the player mines some coal
-    second,
-  ];
-  const { world } = runControl(DIR, { world: newGame({ players }), events });
-  assert.equal(roboport(world).burner.slot.count, 5);
-  assert.equal(pocket(world, 'coal'), 15);
-});
-
-test('a paused burner (robots idle): taking out the single piece left still stops the refuelling', () => {
-  // The piece burning looks just started, as a paused burner doesn't burn it down
-  const nearlyFull = { name: 'coal', remaining: 4e6 - 10e3 };
-  const players = [wearing({ slot: { name: 'coal', count: 1 }, burning: nearlyFull })];
-  const events = [
-    second,
-    setBurner(nearlyFull), // the player took the piece out of the slot
-    setPockets({ name: 'coal', count: 1 }), // into their pockets
-    second,
-    second,
-  ];
-  const { world } = runControl(DIR, { world: newGame({ players }), events });
-  assert.equal(roboport(world).burner.slot, undefined);
-  assert.equal(pocket(world, 'coal'), 1);
 });
 
 test('the same quality is topped up, not another one', () => {
@@ -447,7 +493,7 @@ test('on_configuration_changed: a save from an earlier version gets every missin
   const world = newGame({ players: [member('Bo')] });
   // An old save whose storage has none of today's fields: on_init doesn't run for it, only on_configuration_changed.
   const result = runControl(DIR, { world, events: [['on_configuration_changed']] });
-  assert.deepEqual(result.storage, { kits: false, first_player_pending: false, fuel_seen: {} });
+  assert.deepEqual(result.storage, { kits: false, first_player_pending: false, fuel_choice: {}, fuel_window: {} });
 
   const kept = runControl(DIR, { world: newGame(), events: [['on_init'], ['on_configuration_changed']] });
   assert.equal(kept.storage.kits, true, 'a new game keeps its kits');

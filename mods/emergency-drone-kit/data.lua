@@ -61,8 +61,15 @@ roboport.take_result = constants.roboport
 roboport.categories = {constants.equipment_category}
 roboport.sprite.tint = TINT
 
--- No auto_refuel: the player chooses the fuel, and control.lua tops it up with the same fuel
-roboport.burner = {type = "burner", fuel_categories = {"chemical"}, fuel_inventory_size = 1, auto_refuel = false}
+-- No auto_refuel: the player chooses the fuel, and control.lua tops it up with the same fuel.
+-- Fuel gives a quarter of its energy, so it burns four times as fast as in a vanilla burner.
+roboport.burner = {
+    type = "burner",
+    fuel_categories = {"chemical"},
+    fuel_inventory_size = 1,
+    auto_refuel = false,
+    effectivity = 0.25,
+}
 if no_fuel then
     roboport.burner.render_no_power_icon = false
 end

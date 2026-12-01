@@ -216,7 +216,7 @@ __logs = {}
 function log(message) __logs[#__logs + 1] = tostring(message) end
 storage = {}
 local by_name = { __index = function(_, name) return name end }
-defines = { events = setmetatable({}, by_name), inventory = setmetatable({}, by_name) }
+defines = { events = setmetatable({}, by_name), inventory = setmetatable({}, by_name), gui_type = setmetatable({}, by_name) }
 settings = { startup = {} }
 for name, value in pairs(world.settings or {}) do settings.startup[name] = { value = value } end
 
@@ -253,7 +253,10 @@ function __commands()
   return list
 end
 
-prototypes = { item = {}, entity = {} }
+prototypes = { item = {}, entity = {}, quality = {} }
+for _, name in ipairs(world.qualities or { "normal", "uncommon", "rare", "epic", "legendary" }) do
+  prototypes.quality[name] = { name = name }
+end
 for _, name in ipairs(world.items or {}) do
   prototypes.item[name] = {
     name = name,
@@ -436,11 +439,8 @@ local function character(data)
       find = function(name)
         for _, equipment in ipairs(armor.grid or {}) do
           if equipment.name == name then
-            if equipment.burner then
-              local fuel = burner(equipment.burner)
-              return setmetatable({ burner = fuel }, { __index = equipment, __newindex = equipment })
-            end
-            return equipment
+            local fuel = equipment.burner and burner(equipment.burner) or nil
+            return setmetatable({ burner = fuel, valid = true }, { __index = equipment, __newindex = equipment })
           end
         end
         return nil
@@ -465,19 +465,20 @@ world.console = world.console or {}
 function localised_print(message) world.console[#world.console + 1] = message end
 
 -- A player: data.name (default "player<index>"), data.admin, data.connected (default true), data.character (absent: no
--- character).
+-- character), data.opened_gui_type (read when asked, so a "set" step can change it).
 local players = {}
 local function add_player(index)
   world.players[index] = world.players[index] or (world.joining or {})[index] or {}
   local data = world.players[index]
-  players[index] = holder(data, {
+  local live = { __index = function(_, key) if key == "opened_gui_type" then return data.opened_gui_type end end }
+  players[index] = setmetatable(holder(data, {
     index = index,
     name = data.name or ("player" .. index),
     admin = data.admin == true,
     connected = data.connected ~= false,
     character = data.character and character(data.character) or nil,
     print = function(message) world.printed[#world.printed + 1] = { player = index, message = message } end,
-  })
+  }), live)
 end
 world.players = world.players or {}
 for index = 1, #world.players do add_player(index) end
@@ -552,6 +553,11 @@ function __fire(name, event)
   end
   event.name = name
   if name == "on_player_created" then add_player(event.player_index) end
+  -- GUI events can name the equipment worn by the player: { worn_equipment = name } becomes event.equipment
+  if event.worn_equipment then
+    local character = players[math.floor(event.player_index)].character
+    event.equipment = character.get_inventory("character_armor")[1].grid.find(event.worn_equipment)
+  end
   if handlers[name] then handlers[name](event) end
 end
 `;
@@ -562,8 +568,10 @@ end
  * with fields to change in freeplay's state, 'set' with { path, value } to change anything in the world (path as Lua
  * keys, so arrays from 1), 'save and load', 'on_configuration_changed', or 'command' with { name, player_index,
  * parameter } (a console command; player_index left out for the server console). Players can have { name, admin,
- * connected }; their chat is world.printed, the server output world.console. `world` sets the game: { settings: { startup setting:
- * value }, items: [item names], fuel_values: { item: joules }, stack_sizes: { item: n } (default 50), entities: [entity
+ * connected, opened_gui_type }; their chat is world.printed, the server output world.console. A GUI event given
+ * { worn_equipment = name } gets the player's worn equipment of that name as event.equipment. `world` sets the game: { settings: { startup setting:
+ * value }, items: [item names], fuel_values: { item: joules }, stack_sizes: { item: n } (default 50), qualities:
+ * [names] (default the five vanilla ones), entities: [entity
  * names], players: [{ space, character:
  * { pockets: [{ name, quality, count }], armor: { grid: [{ name, energy, max_energy, burner: { slot: { name, quality,
  * count }, burning: { name, quality, remaining } } }] } } }] (there from the start), joining: (the same, for players
