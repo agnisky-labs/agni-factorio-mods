@@ -16,7 +16,7 @@ A mod is a folder under `mods/`; the scripts, tests and CI find it by its `info.
    - `changelog.txt`: one section, `Version: 0.1.0`, today's date (`DD. MM. YYYY`, day first, as in Wube's changelog), `  Features:` and its first entries.
    - `settings.lua` and `locale/en/strings.cfg` when it has settings; `data.lua` (or `control.lua` for runtime scripts).
    - `README.md`: what the mod does, for GitHub and the mod portal page. Not packaged.
-   - `thumbnail.png` (144x144) when there is one.
+   - `thumbnail.png` (144x144), built with `/thumbnail` from the maintainer's icon in `art/<name>/icon.svg`.
 3. **The tests:** `mods/<name>/tests/<name>.test.mjs`, running the data stage through `scripts/lib/lua.mjs` against mock prototypes,
    base only and with Space Age. `npm test` then runs them, and the generic checks in `tests/mods.test.mjs` cover info.json, the
    changelog and the locale.

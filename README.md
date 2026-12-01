@@ -5,6 +5,7 @@ My Factorio mods.
 | Mod | Description |
 | :-- | :-- |
 | [Bulk Materials](mods/bulk-materials/README.md) | Production and speed multipliers for gears, circuits, steel, concrete and other intermediates |
+| [Emergency Drone Kit](mods/emergency-drone-kit/README.md) | 50 construction robots in a crate at the crash site, with a fuel-burning harness to carry them |
 
 Each version is on the [Releases](../../releases) page. Older zips are in [archive](archive/).
 
@@ -25,6 +26,9 @@ Move any `bulk-materials_*.zip` out of the mods folder while it's linked. `--unl
 Set `FACTORIO_BIN` to the game executable. Add `--space-age` to load with Space Age.
 
 Lua linting (luacheck) only runs on GitHub.
+
+`npm run thumbnail -- <mod>` builds `mods/<mod>/thumbnail.png` from the icon in `art/<mod>/icon.svg`, in the same style for
+every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it with `offsetX` and `offsetY`.
 
 ## Releasing
 

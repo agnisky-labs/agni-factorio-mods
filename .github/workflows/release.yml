@@ -15,7 +15,7 @@ on:
         description: 'The mod to release (its version is the one in info.json)'
         type: choice
         # Every folder under mods/; tests/workflows.test.mjs keeps this list in step.
-        options: [bulk-materials]
+        options: [bulk-materials, emergency-drone-kit]
       dry-run:
         description: 'Dry run: build and check everything, publish nothing'
         type: boolean
