@@ -1,4 +1,4 @@
-// The house style for mod thumbnails, 144x144 (the mod portal's size): the maintainer's icon (art/<mod>/icon.svg) as an
+// The house style for mod thumbnails, 144x144 (the mod portal's size): the mod's icon (art/<mod>/icon.svg) as an
 // orange silhouette on a dark background, with the Agni Sky mark (art/brand/) in the bottom-right corner.
 // The icon's shapes go in as a mask, so only its shape is used, not its colours. It goes in as markup, not as an <image>:
 // the renderer draws an SVG <image> as a low-resolution bitmap, which blurs it. So that nothing in the icon can reach the
