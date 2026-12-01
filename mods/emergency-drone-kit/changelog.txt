@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.0.1
+Date: 30. 11. 2026
+  Changes:
+    - Rewrote the mod description to say what the mod is for: construction robots in the early game
+---------------------------------------------------------------------------------------------------
 Version: 1.0.0
 Date: 30. 11. 2026
   Features:
