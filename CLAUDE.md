@@ -29,6 +29,7 @@ small, tested, checked in the real game, and every word a player reads is approv
 | `tests/` | Checks every mod gets: info.json, changelog format, settings against locale, the zip, the writing check. |
 | `scripts/` | The npm scripts. `scripts/lib/lua.mjs` runs a mod's Lua in Node against mock `data.raw`, and its `control.lua` against a mock runtime (`runControl`, with freeplay's remote interface). |
 | `docs/factorio-updates/` | `api-diff` reports, one per Factorio version change. |
+| `docs/roadmap.md` | Future work, not yet scheduled. |
 | `art/<name>/` | A mod's thumbnail sources: the maintainer's `icon.svg`, `thumbnail.json`, earlier `rounds/` and `drafts/`. Not packaged. |
 | `art/brand/` | The Agni Sky mark from https://brand.agnisky.com, used in every thumbnail. Never edited. |
 | `archive/<name>/` | Zips from before GitHub Releases. Never changed or read. |
