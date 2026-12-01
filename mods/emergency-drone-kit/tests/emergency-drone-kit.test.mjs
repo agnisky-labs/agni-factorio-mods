@@ -26,6 +26,46 @@ test('"needs no fuel" off: the "no fuel" icon shows (render_no_power_icon left a
   assert.equal(burner.render_no_power_icon, undefined);
 });
 
+test('"Craftable Drone Harness and Harness Roboport" is a startup setting, off by default', () => {
+  const setting = SETTINGS.find((s) => s.name === 'edk-craftable');
+  assert.equal(setting.type, 'bool-setting');
+  assert.equal(setting.setting_type, 'startup');
+  assert.equal(setting.default_value, false);
+});
+
+test('"craftable" off (the default): no recipes for the harness or the roboport', () => {
+  const { raw } = run({ raw: fixture() });
+  assert.equal(raw.recipe?.['edk-drone-harness'], undefined);
+  assert.equal(raw.recipe?.['edk-harness-roboport'], undefined);
+});
+
+test('"craftable" on: both recipes, from the start, with early materials only, and nothing else differs', () => {
+  const off = run({ raw: fixture() }).raw;
+  const on = run({ raw: fixture(), settings: { 'edk-craftable': true } }).raw;
+  assert.deepEqual(on.recipe['edk-drone-harness'], {
+    type: 'recipe',
+    name: 'edk-drone-harness',
+    enabled: true,
+    energy_required: 3,
+    ingredients: [{ type: 'item', name: 'iron-plate', amount: 40 }],
+    results: [{ type: 'item', name: 'edk-drone-harness', amount: 1 }],
+  });
+  assert.deepEqual(on.recipe['edk-harness-roboport'], {
+    type: 'recipe',
+    name: 'edk-harness-roboport',
+    enabled: true,
+    energy_required: 10,
+    ingredients: [
+      { type: 'item', name: 'electronic-circuit', amount: 20 },
+      { type: 'item', name: 'iron-gear-wheel', amount: 20 },
+      { type: 'item', name: 'iron-plate', amount: 10 },
+    ],
+    results: [{ type: 'item', name: 'edk-harness-roboport', amount: 1 }],
+  });
+  const { recipe, ...rest } = on;
+  assert.deepEqual(rest, off);
+});
+
 test('the Harness Roboport item is described by its own text with "needs no fuel" on, and the locale has both', () => {
   const off = run({ raw: fixture() }).raw.item['edk-harness-roboport'];
   const on = run({ raw: fixture(), settings: { 'edk-no-fuel': true } }).raw.item['edk-harness-roboport'];

@@ -1,8 +1,10 @@
 // control.lua against a mock of the runtime and of freeplay's remote interface (scripts/lib/lua.mjs, runControl).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { readLocale } from '../../../scripts/lib/locale.mjs';
 import { runControl } from '../../../scripts/lib/lua.mjs';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -321,6 +323,100 @@ test('"needs no fuel" stays on after a save and load', () => {
   const events = [['save and load'], second];
   const { world } = runControl(DIR, { world: newGame({ noFuel: true, players: [wearing()] }), events });
   assert.equal(roboport(world).energy, 750e3);
+});
+
+// /edk-kit. Players with a character, so they can get a kit.
+const admin = (name) => ({ name, admin: true, character: {} });
+const member = (name) => ({ name, character: {} });
+const kitCommand = (player_index, parameter) => ['command', { name: 'edk-kit', player_index, parameter }];
+const printed = (world, i) => world.printed.filter((p) => p.player === i).map((p) => p.message);
+
+test('/edk-kit: an admin gives themselves a kit, ready to wear', () => {
+  const { world } = runControl(DIR, { world: newGame({ players: [admin('Ada')] }), events: [kitCommand(1)] });
+  assert.deepEqual(world.players[0].inventory, KIT);
+  assert.deepEqual(world.players[0].with_grid, READY);
+  assert.deepEqual(printed(world, 1), [['edk.command-given', 'Ada']]);
+});
+
+test('/edk-kit <name>: an admin gives a kit to another player, found by name', () => {
+  const players = [admin('Ada'), member('Bo')];
+  const { world } = runControl(DIR, { world: newGame({ players }), events: [kitCommand(1, '  Bo ')] });
+  assert.deepEqual(world.players[0].inventory, {});
+  assert.deepEqual(world.players[1].inventory, KIT);
+  assert.deepEqual(printed(world, 1), [['edk.command-given', 'Bo']]);
+});
+
+test('/edk-kit: a player who is not an admin is refused, and nothing is given', () => {
+  const players = [member('Bo'), member('Cy')];
+  const { world } = runControl(DIR, { world: newGame({ players }), events: [kitCommand(1), kitCommand(1, 'Cy')] });
+  assert.deepEqual(world.players[0].inventory, {});
+  assert.deepEqual(world.players[1].inventory, {});
+  assert.deepEqual(printed(world, 1), [['edk.command-not-admin'], ['edk.command-not-admin']]);
+});
+
+test('/edk-kit from the server console: needs a name, and answers on the server output', () => {
+  const { world } = runControl(DIR, { world: newGame({ players: [member('Bo')] }), events: [kitCommand(), kitCommand(undefined, 'Bo')] });
+  assert.deepEqual(world.players[0].inventory, KIT);
+  assert.deepEqual(world.console, [['edk.command-name-a-player'], ['edk.command-given', 'Bo']]);
+});
+
+test('/edk-kit: an unknown name, or a player who is offline or has no character, gets nothing and a message', () => {
+  const players = [admin('Ada'), { name: 'Off', connected: false, character: {} }, { name: 'Ghost' }];
+  const events = [kitCommand(1, 'Nobody'), kitCommand(1, 'Off'), kitCommand(1, 'Ghost')];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  for (const player of world.players) assert.deepEqual(player.inventory, {});
+  assert.deepEqual(printed(world, 1), [
+    ['edk.command-no-player', 'Nobody'],
+    ['edk.command-not-here', 'Off'],
+    ['edk.command-not-here', 'Ghost'],
+  ]);
+});
+
+test('/edk-kit works in a save the mod was added to, and in another scenario', () => {
+  for (const world of [newGame({ freeplay: { ...newGame().freeplay, init_ran: true }, players: [admin('Ada')] }), newGame({ freeplay: null, players: [admin('Ada')] })]) {
+    const result = runControl(DIR, { world, events: [['on_init'], kitCommand(1)] });
+    assert.deepEqual(result.world.players[0].inventory, KIT);
+  }
+});
+
+test('/edk-kit with an item of the kit missing (removed by another mod): nothing is given, and the admin is told', () => {
+  const items = ITEMS.filter((name) => name !== 'edk-harness-roboport');
+  const { world } = runControl(DIR, { world: newGame({ items, players: [admin('Ada')] }), events: [kitCommand(1)] });
+  assert.deepEqual(world.players[0].inventory, {});
+  assert.deepEqual(printed(world, 1), [['edk.command-no-kit']]);
+});
+
+test('/edk-kit is still there after a save and load', () => {
+  const { world } = runControl(DIR, { world: newGame({ players: [admin('Ada')] }), events: [['save and load'], kitCommand(1)] });
+  assert.deepEqual(world.players[0].inventory, KIT);
+});
+
+test('/edk-kit is the one command added, with its help text, and the locale has every message it uses', () => {
+  const { commands } = runControl(DIR, { world: newGame() });
+  assert.deepEqual(commands, { 'edk-kit': ['edk.command-help'] });
+  const edk = readLocale(DIR).en.edk;
+  const keys = [...readFileSync(join(DIR, 'control.lua'), 'utf8').matchAll(/"edk\.([a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(keys.length >= 7);
+  for (const key of keys) assert.ok(edk[key], `[edk] ${key} is in locale/en`);
+});
+
+// Save upgrades.
+test('on_configuration_changed: a save from an earlier version gets every missing field, and kits stay as they were', () => {
+  const world = newGame({ players: [member('Bo')] });
+  // An old save whose storage has none of today's fields: on_init doesn't run for it, only on_configuration_changed.
+  const result = runControl(DIR, { world, events: [['on_configuration_changed']] });
+  assert.deepEqual(result.storage, { kits: false, first_player_pending: false, fuel_seen: {} });
+
+  const kept = runControl(DIR, { world: newGame(), events: [['on_init'], ['on_configuration_changed']] });
+  assert.equal(kept.storage.kits, true, 'a new game keeps its kits');
+  assert.equal(kept.storage.first_player_pending, true);
+});
+
+test('added to a save: on_init then on_configuration_changed, and still nothing is given automatically', () => {
+  const world = newGame({ freeplay: { ...newGame().freeplay, init_ran: true }, players: [member('Bo')] });
+  const result = runControl(DIR, { world, events: [['on_init'], ['on_configuration_changed'], created(2), tick] });
+  assert.equal(result.storage.kits, false);
+  for (const player of result.world.players) assert.deepEqual(player.inventory, {});
 });
 
 test('an item missing from the game (removed by another mod): no kit, and a log line', () => {

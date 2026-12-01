@@ -118,11 +118,8 @@ function getGlobal(L, name) {
  * Runs the given files of a mod in order (missing ones are skipped).
  * Returns { raw, logs, lookups }: data.raw afterwards, log() output, and with `track` every data.raw[type][name] the mod read.
  */
-export function runStage(dir, files, { raw = {}, settings = {}, mods = { base: '2.0.0' }, track = false } = {}) {
-  const L = lauxlib.luaL_newstate();
-  lualib.luaL_openlibs(L);
-
-  // require("file") from the mod root, and require("__<mod>__.file") for the mod's own files.
+/** require("file") from the mod root, and require("__<mod>__.file") for the mod's own files, as in the game. */
+function setUpRequire(L, dir) {
   const root = dir.replace(/\\/g, '/');
   const infoPath = join(dir, 'info.json');
   const modName = existsSync(infoPath) ? JSON.parse(readFileSync(infoPath, 'utf8')).name : '';
@@ -138,6 +135,12 @@ export function runStage(dir, files, { raw = {}, settings = {}, mods = { base: '
       return chunk
     end)`;
   check(L, lauxlib.luaL_dostring(L, to_luastring(searcher)), 'require setup');
+}
+
+export function runStage(dir, files, { raw = {}, settings = {}, mods = { base: '2.0.0' }, track = false } = {}) {
+  const L = lauxlib.luaL_newstate();
+  lualib.luaL_openlibs(L);
+  setUpRequire(L, dir);
 
   push(L, structuredClone(raw));
   lua.lua_setglobal(L, to_luastring('__raw'));
@@ -235,6 +238,20 @@ script = {
   -- Keyed by math.floor, which gives an integer: a tick passed in from JS is a float, and 60.0 would print as "60.0".
   on_nth_tick = function(tick, f) handlers["nth_tick " .. math.floor(tick)] = f end,
 }
+
+-- commands.add_command keeps each command by name; adding a name twice is an error, as in the game.
+local commands_added = {}
+commands = {
+  add_command = function(name, help, f)
+    if commands_added[name] then error("Command " .. name .. " is already added") end
+    commands_added[name] = { help = help, run = f }
+  end,
+}
+function __commands()
+  local list = {}
+  for name, added in pairs(commands_added) do list[name] = added.help end
+  return list
+end
 
 prototypes = { item = {}, entity = {} }
 for _, name in ipairs(world.items or {}) do
@@ -432,11 +449,26 @@ local function character(data)
   }
 end
 
+-- Chat and server output: player.print records { player = index, message } in world.printed, localised_print records
+-- the message in world.console.
+world.printed = world.printed or {}
+world.console = world.console or {}
+function localised_print(message) world.console[#world.console + 1] = message end
+
+-- A player: data.name (default "player<index>"), data.admin, data.connected (default true), data.character (absent: no
+-- character).
 local players = {}
 local function add_player(index)
   world.players[index] = world.players[index] or (world.joining or {})[index] or {}
   local data = world.players[index]
-  players[index] = holder(data, { index = index, character = data.character and character(data.character) or nil })
+  players[index] = holder(data, {
+    index = index,
+    name = data.name or ("player" .. index),
+    admin = data.admin == true,
+    connected = data.connected ~= false,
+    character = data.character and character(data.character) or nil,
+    print = function(message) world.printed[#world.printed + 1] = { player = index, message = message } end,
+  })
 end
 world.players = world.players or {}
 for index = 1, #world.players do add_player(index) end
@@ -474,8 +506,20 @@ function __fire(name, event)
   end
   if name == "save and load" then
     for key in pairs(handlers) do handlers[key] = nil end
+    for key in pairs(commands_added) do commands_added[key] = nil end
     __control()
     if handlers.__load then handlers.__load() end
+    return
+  end
+  if name == "on_configuration_changed" then
+    if handlers.__configuration_changed then handlers.__configuration_changed(event or {}) end
+    return
+  end
+  -- "command" with { name, player_index, parameter }: a console command, as CustomCommandData.
+  if name == "command" then
+    local added = commands_added[event.name]
+    if not added then error("No command " .. tostring(event.name)) end
+    added.run({ name = event.name, player_index = event.player_index and math.floor(event.player_index), parameter = event.parameter })
     return
   end
   if name == "set freeplay" then
@@ -507,19 +551,23 @@ end
  * Runs a mod's control.lua against the mock runtime, then fires `events` in order: [name, event?], where name is 'on_init',
  * an event name ('on_player_created' with { player_index }, 'on_tick', 'on_nth_tick' with { nth_tick }), 'set freeplay'
  * with fields to change in freeplay's state, 'set' with { path, value } to change anything in the world (path as Lua
- * keys, so arrays from 1), or 'save and load'. `world` sets the game: { settings: { startup setting:
+ * keys, so arrays from 1), 'save and load', 'on_configuration_changed', or 'command' with { name, player_index,
+ * parameter } (a console command; player_index left out for the server console). Players can have { name, admin,
+ * connected }; their chat is world.printed, the server output world.console. `world` sets the game: { settings: { startup setting:
  * value }, items: [item names], fuel_values: { item: joules }, entities: [entity names], players: [{ space, character:
  * { pockets: [{ name, quality, count }], armor: { grid: [{ name, energy, max_energy, burner: { slot: { name, quality,
  * count }, burning: { name, quality, remaining } } }] } } }] (there from the start), joining: (the same, for players
  * on_player_created adds, by index), grid_items: [item names that get an equipment grid in a script inventory],
  * grid_full (grid.put fails), ship (freeplay's crashed ship
  * is on the surface), crate_space, no_room, freeplay: { ship_items, ship_parts, init_ran, disable_crashsite } or null }.
- * Returns { world, storage, logs, registered }: the world afterwards (each player's inventory and with_grid, world.crates
- * the mod made with theirs, world.spilled, world.script_inventories_destroyed), and the events with a handler at the end.
+ * Returns { world, storage, logs, registered, commands }: the world afterwards (each player's inventory and with_grid,
+ * world.crates the mod made with theirs, world.spilled, world.script_inventories_destroyed), the events with a handler
+ * at the end, and the console commands added, with their help.
  */
 export function runControl(dir, { world = {}, events = [] } = {}) {
   const L = lauxlib.luaL_newstate();
   lualib.luaL_openlibs(L);
+  setUpRequire(L, dir);
   push(L, structuredClone(world));
   lua.lua_setglobal(L, to_luastring('__world'));
   check(L, lauxlib.luaL_dostring(L, to_luastring(CONTROL_PRELUDE)), 'control prelude');
@@ -538,13 +586,14 @@ export function runControl(dir, { world = {}, events = [] } = {}) {
   }
 
   const logs = getGlobal(L, '__logs');
-  check(L, lauxlib.luaL_dostring(L, to_luastring('__names = __registered()')), 'listing handlers');
+  check(L, lauxlib.luaL_dostring(L, to_luastring('__names = __registered(); __command_list = __commands()')), 'listing handlers');
   const registered = getGlobal(L, '__names');
   return {
     world: getGlobal(L, '__world'),
     storage: getGlobal(L, 'storage'),
     logs: Array.isArray(logs) ? logs : [],
     registered: Array.isArray(registered) ? registered : [],
+    commands: getGlobal(L, '__command_list') ?? {},
   };
 }
 

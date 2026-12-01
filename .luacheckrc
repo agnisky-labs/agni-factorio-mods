@@ -10,5 +10,5 @@ read_globals = { "settings", "mods", "log", "util", "serpent", "table_size", "de
 -- control.lua (runtime stage), when a mod has one.
 files["mods/*/control.lua"] = {
   globals = { "storage" },
-  read_globals = { "script", "game", "prototypes", "rendering", "remote", "commands", "rcon" },
+  read_globals = { "script", "game", "prototypes", "rendering", "remote", "commands", "rcon", "localised_print" },
 }
