@@ -326,6 +326,54 @@ test('emptying the slot while the burner takes another piece of the same fuel: s
   assert.equal(pocket(world, 'coal'), 4);
 });
 
+test('opening and closing the window of a slot that ran dry only looks: the choice stays, and it refills later', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 1 } })];
+  const events = [
+    second, // coal is the choice
+    setSlot(null), // the burner used the last piece, none in the pockets
+    second,
+    ...openWindow, // the player looks why the robots stopped
+    ...closeWindow,
+    setPockets({ name: 'coal', count: 20 }), // and mines some coal
+    second,
+  ];
+  const { world } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot.count, 5);
+  assert.equal(pocket(world, 'coal'), 15);
+});
+
+test('the window of a spare harness\'s roboport changes nothing for the worn one', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets: [{ name: 'coal', count: 20 }] })];
+  const spare = { name: 'edk-harness-roboport', burner: {} }; // an empty slot
+  const events = [
+    second,
+    ['on_gui_opened', { player_index: 1, gui_type: 'equipment', other_equipment: spare }],
+    ['on_gui_closed', { player_index: 1, gui_type: 'equipment', other_equipment: spare }],
+    setSlot(null), // the worn one's burner used its slot up
+    second,
+  ];
+  const { world, storage } = runControl(DIR, { world: newGame({ players }), events });
+  assert.equal(roboport(world).burner.slot.count, 5, 'still refilled with coal');
+  assert.deepEqual(storage.fuel_window, {});
+});
+
+test('dying or leaving with the window open forgets the window', () => {
+  for (const event of ['on_player_died', 'on_player_left_game']) {
+    const players = [wearing({ slot: { name: 'coal', count: 5 } })];
+    const events = [...openWindow, [event, { player_index: 1 }]];
+    const { storage } = runControl(DIR, { world: newGame({ players }), events });
+    assert.deepEqual(storage.fuel_window, {}, event);
+  }
+});
+
+test('a player removed from the game leaves no fuel state behind', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 } })];
+  const events = [second, ...openWindow, ['on_player_removed', { player_index: 1 }]];
+  const { storage } = runControl(DIR, { world: newGame({ players }), events });
+  assert.deepEqual(storage.fuel_choice, {});
+  assert.deepEqual(storage.fuel_window, {});
+});
+
 test('the window closed without on_gui_closed (the player died or left): taken as closed at the next check', () => {
   const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets: [{ name: 'coal', count: 20 }] })];
   const events = [

@@ -418,14 +418,17 @@ local function fuel_inventory(data)
 end
 
 -- A burner: its fuel slot (above), and data.burning, { name, quality, remaining } or absent, as currently_burning
--- ({ name = item prototype, quality = { name } }) and remaining_burning_fuel.
+-- ({ name = item prototype, quality = { name } }) and remaining_burning_fuel, read when asked so "set" can change them.
 local function burner(data)
-  local burning = data.burning
-  return {
-    inventory = fuel_inventory(data),
-    currently_burning = burning and { name = prototypes.item[burning.name], quality = { name = burning.quality or "normal" } },
-    remaining_burning_fuel = burning and burning.remaining or 0,
-  }
+  local fuel = fuel_inventory(data)
+  return setmetatable({}, { __index = function(_, key)
+    local burning = data.burning
+    if key == "inventory" then return fuel end
+    if key == "currently_burning" then
+      return burning and { name = prototypes.item[burning.name], quality = { name = burning.quality or "normal" } }
+    end
+    if key == "remaining_burning_fuel" then return burning and burning.remaining or 0 end
+  end })
 end
 
 -- A player's character, when data.character is set: its armor slot holds data.character.armor, whose grid is a list
@@ -434,13 +437,18 @@ end
 local function character(data)
   local armor = data.armor
   local stack = { valid_for_read = armor ~= nil }
+  -- One object per piece of equipment, so two lookups compare equal, as LuaEquipment does in the game
+  local found = {}
   if armor then
     stack.grid = {
       find = function(name)
         for _, equipment in ipairs(armor.grid or {}) do
           if equipment.name == name then
-            local fuel = equipment.burner and burner(equipment.burner) or nil
-            return setmetatable({ burner = fuel, valid = true }, { __index = equipment, __newindex = equipment })
+            if not found[equipment] then
+              local fuel = equipment.burner and burner(equipment.burner) or nil
+              found[equipment] = setmetatable({ burner = fuel, valid = true }, { __index = equipment, __newindex = equipment })
+            end
+            return found[equipment]
           end
         end
         return nil
@@ -553,10 +561,14 @@ function __fire(name, event)
   end
   event.name = name
   if name == "on_player_created" then add_player(event.player_index) end
-  -- GUI events can name the equipment worn by the player: { worn_equipment = name } becomes event.equipment
+  -- GUI events can name the equipment worn by the player ({ worn_equipment = name }), or a piece they aren't wearing
+  -- ({ other_equipment = { name, burner = { slot, burning } } }, as in a spare harness): either becomes event.equipment
   if event.worn_equipment then
     local character = players[math.floor(event.player_index)].character
     event.equipment = character.get_inventory("character_armor")[1].grid.find(event.worn_equipment)
+  elseif event.other_equipment then
+    local other = event.other_equipment
+    event.equipment = { name = other.name, valid = true, burner = burner(other.burner or {}) }
   end
   if handlers[name] then handlers[name](event) end
 end
