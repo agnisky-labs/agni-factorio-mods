@@ -1,24 +1,19 @@
 
 # Emergency Drone Kit
 
-#### Start a new game with 50 construction robots and a harness to run them.
+#### Construction robots from the start of a new game.
 
-| Kit | Amount |
-| :-------- | :------- |
-| `Drone Harness` | `1` |
-| `Harness Roboport` | `1, fitted in the harness` |
-| `Construction Robots` | `50` |
-| `Coal` | `10, in the roboport's fuel slot` |
+New freeplay games start with a Drone Harness in a Crashed Supply Crate at the crash site. Its Harness Roboport comes fitted, with
+50 construction robots and 10 coal, so you have robots building for you before you research anything. It is meant for the early
+game, until you have armor and a personal roboport of your own.
 
-- New freeplay games start with the kit in a Crashed Supply Crate at the crash site
-- The harness comes ready to wear
 - The Harness Roboport holds 50 robots, charges 4 at a time and builds within 10 tiles
-- Players who join later get the same kit, with the harness put on them. With the crash site turned off, everyone gets it that way
+- It burns fuel and keeps its slot topped up from your inventory with the same fuel. To change the fuel, open the harness and click the roboport
 - The Drone Harness gives no protection, and its grid only takes the Harness Roboport
-- The roboport keeps its fuel slot topped up from your inventory with the same fuel, and never takes any other fuel. To change it, open the harness and click the roboport. Take the fuel out and the slot stays empty
-- Admins can replace a lost kit with /edk-kit, or /edk-kit followed by a player's name. In single player you are the admin
+- Players who join later get the kit too, with the harness put on them
 - Only new freeplay games get the kit. Adding the mod to an existing save gives nothing
 - Buildings only leave ghosts when destroyed after you research Construction robotics, as in the base game
+- Admins can replace a lost kit with /edk-kit, or /edk-kit followed by a player's name
 
 | Startup Setting | Default |
 | :-------- | :------- |
