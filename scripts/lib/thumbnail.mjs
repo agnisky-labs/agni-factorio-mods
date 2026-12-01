@@ -55,7 +55,7 @@ function viewBox(svg, what) {
 function iconContent(svg, what) {
   if (/<style\b/i.test(svg)) throw new Error(`${what}: has a <style> element; set colours as attributes instead`);
   if (/<script\b/i.test(svg)) throw new Error(`${what}: has a <script> element`);
-  if (/\bid="thumb-/.test(svg)) throw new Error(`${what}: uses an id starting thumb-, which the thumbnail's own ids use`);
+  if (/\bid\s*=\s*["']thumb-/.test(svg)) throw new Error(`${what}: uses an id starting thumb-, which the thumbnail's own ids use`);
   const start = svg.match(/<svg\b[^>]*>/);
   const end = svg.lastIndexOf('</svg>');
   if (!start || end < 0) throw new Error(`${what}: not an SVG`);

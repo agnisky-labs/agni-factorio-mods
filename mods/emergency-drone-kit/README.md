@@ -15,7 +15,7 @@
 - The Harness Roboport holds 50 robots, charges 4 at a time and builds within 10 tiles
 - Players who join later get the same kit, with the harness put on them. With the crash site turned off, everyone gets it that way
 - The Drone Harness gives no protection, and its grid only takes the Harness Roboport
-- The roboport keeps its fuel slot topped up from your inventory with the same fuel, and never takes any other fuel. To change it, open the harness and click the roboport. An empty slot stays empty
+- The roboport keeps its fuel slot topped up from your inventory with the same fuel, and never takes any other fuel. To change it, open the harness and click the roboport. Take the fuel out and the slot stays empty
 - Admins can replace a lost kit with /edk-kit, or /edk-kit followed by a player's name. In single player you are the admin
 - Only new freeplay games get the kit. Adding the mod to an existing save gives nothing
 - Buildings only leave ghosts when destroyed after you research Construction robotics, as in the base game

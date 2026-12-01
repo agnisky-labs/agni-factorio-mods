@@ -16,7 +16,9 @@ try {
   if (existsSync(out) && (await difference(out, png)) > 0) {
     const rounds = join(artDir(mod), 'rounds');
     mkdirSync(rounds, { recursive: true });
-    const n = readdirSync(rounds).filter((f) => /^round-\d+\.png$/.test(f)).length + 1;
+    // One past the highest round kept, so a deleted round never makes the next one overwrite another
+    const numbers = readdirSync(rounds).map((f) => /^round-(\d+)\.png$/.exec(f)?.[1]).filter(Boolean).map(Number);
+    const n = Math.max(0, ...numbers) + 1;
     copyFileSync(out, join(rounds, `round-${n}.png`));
     console.log(`Kept the previous thumbnail as art/${mod}/rounds/round-${n}.png`);
   }

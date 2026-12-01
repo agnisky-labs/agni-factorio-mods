@@ -1,8 +1,8 @@
 local constants = require("__emergency-drone-kit__.constants")
 
 --- Startup settings
-local no_fuel = settings.startup["edk-no-fuel"].value
-local craftable = settings.startup["edk-craftable"].value
+local no_fuel = settings.startup[constants.setting_no_fuel].value
+local craftable = settings.startup[constants.setting_craftable].value
 
 --- Tint for the icons and the roboport's grid sprite, so they stand apart from the vanilla ones
 local TINT = {r = 1, g = 0.65, b = 0.3}

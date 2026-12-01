@@ -255,7 +255,11 @@ end
 
 prototypes = { item = {}, entity = {} }
 for _, name in ipairs(world.items or {}) do
-  prototypes.item[name] = { name = name, fuel_value = (world.fuel_values or {})[name] or 0 }
+  prototypes.item[name] = {
+    name = name,
+    fuel_value = (world.fuel_values or {})[name] or 0,
+    stack_size = (world.stack_sizes or {})[name] or 50,
+  }
 end
 for _, name in ipairs(world.entities or {}) do prototypes.entity[name] = { name = name } end
 
@@ -395,11 +399,16 @@ local function fuel_inventory(data)
   end })
   local fuel = {
     [1] = stack,
+    -- One slot, holding at most a stack of the item (its prototype's stack_size)
     insert = function(item)
       if data.slot and (data.slot.name ~= item.name or (data.slot.quality or "normal") ~= (item.quality or "normal")) then return 0 end
+      local stack_size = prototypes.item[item.name] and prototypes.item[item.name].stack_size or 50
+      local room = stack_size - (data.slot and data.slot.count or 0)
+      local count = math.min(item.count or 1, room)
+      if count <= 0 then return 0 end
       data.slot = data.slot or { name = item.name, quality = item.quality or "normal", count = 0 }
-      data.slot.count = data.slot.count + (item.count or 1)
-      return item.count or 1
+      data.slot.count = data.slot.count + count
+      return count
     end,
   }
   return fuel
@@ -554,7 +563,8 @@ end
  * keys, so arrays from 1), 'save and load', 'on_configuration_changed', or 'command' with { name, player_index,
  * parameter } (a console command; player_index left out for the server console). Players can have { name, admin,
  * connected }; their chat is world.printed, the server output world.console. `world` sets the game: { settings: { startup setting:
- * value }, items: [item names], fuel_values: { item: joules }, entities: [entity names], players: [{ space, character:
+ * value }, items: [item names], fuel_values: { item: joules }, stack_sizes: { item: n } (default 50), entities: [entity
+ * names], players: [{ space, character:
  * { pockets: [{ name, quality, count }], armor: { grid: [{ name, energy, max_energy, burner: { slot: { name, quality,
  * count }, burning: { name, quality, remaining } } }] } } }] (there from the start), joining: (the same, for players
  * on_player_created adds, by index), grid_items: [item names that get an equipment grid in a script inventory],

@@ -1,7 +1,7 @@
 local constants = require("__emergency-drone-kit__.constants")
 
 --- Startup settings
-local no_fuel = settings.startup["edk-no-fuel"].value
+local no_fuel = settings.startup[constants.setting_no_fuel].value
 
 --- The kit: a ready-to-wear harness (roboport fitted, coal in its fuel slot) and 50 construction robots
 local ROBOTS = {name = "construction-robot", count = 50}
@@ -122,19 +122,9 @@ local function place_crate(surface)
     return surface.create_entity{name = constants.crate, position = position, force = "neutral"}
 end
 
-local on_tick
-
---- on_tick is only registered while a crate is waiting, so on_load registers it again
-local function watch_ticks(on)
-    script.on_event(defines.events.on_tick, on and on_tick or nil)
-end
-
---- The tick after the first player is created, freeplay has made the crash site
-on_tick = function()
-    watch_ticks(false)
-    local player = game.get_player(storage.place_crate_for)
-    storage.place_crate_for = nil
-
+--- The first player's kit, in the crate by the ship, or in their inventory when there is no room
+local function give_first_player_kit(player_index)
+    local player = game.get_player(player_index)
     if not (kit_available() and player) then
         return
     end
@@ -151,52 +141,87 @@ end
 
 -- Fuel --------------------------------------------------------------------------------------------------------------
 
---- The fuel slot is empty: did the player take the fuel out, or did the burner take the last piece to burn it?
---- The burner takes one piece at a time, when the one burning runs out. So it took the last piece if the slot held one
---- at the last check (or was never checked) and the piece burning started within the last second.
---- Returns the answer, and the energy left in the piece burning.
-local function fuel_taken_out(burner, seen)
-    local burning = burner.currently_burning
-    local remaining = burning and burner.remaining_burning_fuel or 0
-    local just_started = burning ~= nil and remaining >= burning.name.fuel_value - constants.burner_power
-
-    -- Once stopped, it stays stopped until a new piece is burning: a new piece starts full
-    if seen and seen.stopped then
-        return not (just_started and remaining > seen.stopped), remaining
+--- Energy left in the piece burning, or 0. A new piece starts full, so this goes up when the burner takes a piece.
+local function burning_energy(burner)
+    if burner.currently_burning then
+        return burner.remaining_burning_fuel
     end
-
-    return (seen and seen.count > 1) or not just_started, remaining
+    return 0
 end
 
---- Tops the fuel slot up with the fuel already in it, from the player's inventory. Never takes any other fuel.
+local function burning_fuel(burner)
+    local burning = burner.currently_burning
+    return {name = burning.name.name, quality = burning.quality.name}
+end
+
+--- The fuel to keep in the slot, or nil to leave it empty. `seen` is what the last check found.
+--- The burner only takes a piece from the slot when it starts a new one. So when the slot is empty, the burner took the
+--- last piece if a new one started since the last check; otherwise the player took the fuel out.
+local function fuel_to_keep(burner, seen)
+    local slot = burner.inventory[1]
+    if slot.valid_for_read then
+        return {name = slot.name, quality = slot.quality.name}
+    end
+
+    local new_piece = burner.currently_burning ~= nil and burning_energy(burner) > (seen and seen.energy or 0)
+
+    -- Never checked yet: a single piece put in an idle burner is burning at once
+    if not seen then
+        return burner.currently_burning and burning_fuel(burner) or nil
+    end
+
+    -- The player took the fuel out earlier: wait until they put a piece in again
+    if seen.stopped then
+        return new_piece and burning_fuel(burner) or nil
+    end
+
+    -- The slot ran dry with none left in the inventory: keep the same fuel for when there is some
+    if seen.count == 0 then
+        return seen.fuel
+    end
+
+    if seen.count == 1 and new_piece then
+        return seen.fuel
+    end
+    return nil
+end
+
+--- Moves the fuel from the player's inventory into the slot, up to REFILL_TO or what a stack holds.
+--- Whatever the slot doesn't take goes back. Returns how many the slot holds.
+local function top_up(character, burner, fuel)
+    local slot = burner.inventory[1]
+    local count = slot.valid_for_read and slot.count or 0
+    local wanted = math.min(REFILL_TO, prototypes.item[fuel.name].stack_size) - count
+    local inventory = character.get_main_inventory()
+    if not inventory or wanted <= 0 then
+        return count
+    end
+
+    local taken = inventory.remove{name = fuel.name, quality = fuel.quality, count = wanted}
+    if taken == 0 then
+        return count
+    end
+
+    local inserted = burner.inventory.insert{name = fuel.name, quality = fuel.quality, count = taken}
+    if inserted < taken then
+        inventory.insert{name = fuel.name, quality = fuel.quality, count = taken - inserted}
+    end
+    return count + inserted
+end
+
+--- Keeps the slot topped up with the fuel the player chose. Never takes any other fuel.
 local function refuel(player_index, character, burner)
     storage.fuel_seen = storage.fuel_seen or {}
-    local slot = burner.inventory[1]
-    local fuel
+    local fuel = fuel_to_keep(burner, storage.fuel_seen[player_index])
+    local energy = burning_energy(burner)
 
-    if slot.valid_for_read then
-        fuel = {name = slot.name, quality = slot.quality.name}
-    else
-        local taken_out, remaining = fuel_taken_out(burner, storage.fuel_seen[player_index])
-        if taken_out then
-            storage.fuel_seen[player_index] = {stopped = remaining}
-            return
-        end
-
-        local burning = burner.currently_burning
-        fuel = {name = burning.name.name, quality = burning.quality.name}
+    if not fuel then
+        storage.fuel_seen[player_index] = {stopped = true, energy = energy}
+        return
     end
 
-    local count = slot.valid_for_read and slot.count or 0
-    local inventory = character.get_main_inventory()
-    if inventory and count < REFILL_TO then
-        local taken = inventory.remove{name = fuel.name, quality = fuel.quality, count = REFILL_TO - count}
-        if taken > 0 then
-            count = count + burner.inventory.insert{name = fuel.name, quality = fuel.quality, count = taken}
-        end
-    end
-
-    storage.fuel_seen[player_index] = {count = count}
+    local count = top_up(character, burner, fuel)
+    storage.fuel_seen[player_index] = {fuel = fuel, count = count, energy = energy}
 end
 
 --- The Harness Roboport the player is wearing, and their character
@@ -286,6 +311,15 @@ end
 
 -- Events ------------------------------------------------------------------------------------------------------------
 
+--- The tick after the first player is created, freeplay has made the crash site and the crate can go next to it.
+--- on_tick is only registered while a crate is waiting, so on_load registers it again.
+local function on_tick()
+    script.on_event(defines.events.on_tick, nil)
+    local player_index = storage.place_crate_for
+    storage.place_crate_for = nil
+    give_first_player_kit(player_index)
+end
+
 script.on_init(function()
     storage.kits = false
     storage.first_player_pending = false
@@ -307,7 +341,7 @@ end)
 
 script.on_load(function()
     if storage.place_crate_for then
-        watch_ticks(true)
+        script.on_event(defines.events.on_tick, on_tick)
     end
 end)
 
@@ -328,18 +362,18 @@ script.on_event(defines.events.on_player_created, function(event)
         return
     end
 
+    local first = storage.first_player_pending
+    storage.first_player_pending = false
+
     local player = game.get_player(event.player_index)
     if not (kit_available() and player) then
         return
     end
 
-    local first = storage.first_player_pending
-    storage.first_player_pending = false
-
     -- The crash site can be turned off after on_init, so it is checked here
     if first and has_freeplay() and not remote.call("freeplay", "get_disable_crashsite") then
         storage.place_crate_for = event.player_index
-        watch_ticks(true)
+        script.on_event(defines.events.on_tick, on_tick)
         return
     end
 
