@@ -144,8 +144,8 @@ end
 -- Fuel --------------------------------------------------------------------------------------------------------------
 
 -- The player chooses the fuel in the roboport's own window, the only place its slot can be changed: whatever the slot
--- holds when they close it is their choice, and an empty slot means none. Outside that window, an empty slot means the
--- burner used the fuel up, so it is refilled with the chosen fuel.
+-- holds when they close it is their choice, and taking the fuel out means none. Outside that window, an empty slot
+-- means the burner used the fuel up, so it is refilled with the chosen fuel.
 
 local function fuel_storage()
     storage.fuel_choice = storage.fuel_choice or {}
@@ -457,10 +457,20 @@ script.on_event(defines.events.on_player_armor_inventory_changed, function(event
     storage.fuel_window[event.player_index] = nil
 end)
 
---- A window left open when the player died or left closes without on_gui_closed: forget it
+--- A window left open when the player died or left closes without on_gui_closed: settle it now, as if they closed it
 script.on_event({defines.events.on_player_died, defines.events.on_player_left_game}, function(event)
     fuel_storage()
-    storage.fuel_window[event.player_index] = nil
+    if not storage.fuel_window[event.player_index] then
+        return
+    end
+
+    local player = game.get_player(event.player_index)
+    local roboport = player and worn_roboport(player)
+    if roboport and roboport.burner then
+        choose_fuel(event.player_index, roboport.burner)
+    else
+        storage.fuel_window[event.player_index] = nil
+    end
 end)
 
 script.on_event(defines.events.on_player_removed, function(event)

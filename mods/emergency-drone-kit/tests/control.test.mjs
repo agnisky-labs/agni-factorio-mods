@@ -357,13 +357,32 @@ test('the window of a spare harness\'s roboport changes nothing for the worn one
   assert.deepEqual(storage.fuel_window, {});
 });
 
-test('dying or leaving with the window open forgets the window', () => {
+test('dying or leaving with the window open settles it as if closed: an emptied slot stays empty', () => {
   for (const event of ['on_player_died', 'on_player_left_game']) {
-    const players = [wearing({ slot: { name: 'coal', count: 5 } })];
-    const events = [...openWindow, [event, { player_index: 1 }]];
-    const { storage } = runControl(DIR, { world: newGame({ players }), events });
+    const players = [wearing({ slot: { name: 'coal', count: 5 }, pockets: [{ name: 'coal', count: 20 }] })];
+    const events = [
+      second, // coal is the choice
+      ...openWindow,
+      setSlot(null), // the player took the coal out
+      [event, { player_index: 1 }], // and left (or died) with the window open
+      second,
+    ];
+    const { world, storage } = runControl(DIR, { world: newGame({ players }), events });
     assert.deepEqual(storage.fuel_window, {}, event);
+    assert.equal(roboport(world).burner.slot, undefined, `${event}: not refilled`);
+    assert.equal(pocket(world, 'coal'), 20, event);
   }
+});
+
+test('dying or leaving with the window open and no harness left just forgets the window', () => {
+  const players = [wearing({ slot: { name: 'coal', count: 5 } })];
+  const events = [
+    ...openWindow,
+    ['set', { path: ['players', 1, 'character', 'armor'], value: null }],
+    ['on_player_died', { player_index: 1 }],
+  ];
+  const { storage } = runControl(DIR, { world: newGame({ players }), events });
+  assert.deepEqual(storage.fuel_window, {});
 });
 
 test('a player removed from the game leaves no fuel state behind', () => {

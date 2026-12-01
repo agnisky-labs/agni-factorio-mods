@@ -445,8 +445,18 @@ local function character(data)
         for _, equipment in ipairs(armor.grid or {}) do
           if equipment.name == name then
             if not found[equipment] then
-              local fuel = equipment.burner and burner(equipment.burner) or nil
-              found[equipment] = setmetatable({ burner = fuel, valid = true }, { __index = equipment, __newindex = equipment })
+              -- The burner is made for whatever burner table the equipment holds when asked, so a test may replace it
+              local burners = {}
+              found[equipment] = setmetatable({ valid = true }, {
+                __index = function(_, key)
+                  if key ~= "burner" then return equipment[key] end
+                  local data = equipment.burner
+                  if not data then return nil end
+                  burners[data] = burners[data] or burner(data)
+                  return burners[data]
+                end,
+                __newindex = equipment,
+              })
             end
             return found[equipment]
           end
