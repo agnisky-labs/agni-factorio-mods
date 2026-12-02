@@ -14,9 +14,13 @@
     "smoke": "node scripts/smoke.mjs",
     "changelog": "node scripts/changelog-section.mjs",
     "api-diff": "node scripts/api-diff.mjs",
-    "thumbnail": "node scripts/thumbnail.mjs"
+    "thumbnail": "node scripts/thumbnail.mjs",
+    "check:docs": "agni-doc-links",
+    "check:packages": "agni-approved",
+    "versions": "agni-versions"
   },
   "devDependencies": {
+    "@agni/dev-tools": "https://downloads.agnisky.com/agni-packages/dev-tools/1.0.1/agni-dev-tools-1.0.1.tgz",
     "fengari": "^0.1.5",
     "fflate": "^0.8.3",
     "sharp": "^0.35.6"
