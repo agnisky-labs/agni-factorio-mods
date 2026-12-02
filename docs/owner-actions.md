@@ -9,6 +9,7 @@ public: nothing private goes here.
 
 - [ ] **Repository settings:** turn on "Automatically delete head branches" (Settings, General, Pull Requests), so a merged
   branch goes by itself. Choices: turn it on; no change. (Raised 2026-12-01.)
+
 ## On this PC
 
 - [ ] **Trust the folder:** open agni-factorio-mods once in Claude Code and accept the prompt to trust it. Until then a session
