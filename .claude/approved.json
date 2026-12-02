@@ -1,0 +1,76 @@
+{
+  "description": "The technologies approved for agni-factorio-mods, each with what it is for. Shared rule: .claude/rules/dependencies.md in the workspace. An edit of this file asks the maintainer first.",
+  "stacks": [],
+  "approved": [
+    {
+      "kind": "npm",
+      "name": "fengari",
+      "dev": true,
+      "purpose": "Runs Lua in Node, so the scripts and tests read the mods' Lua files (scripts/lib/lua.mjs)",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02: current, no known vulnerability (npm audit); in use before the shared list"
+    },
+    {
+      "kind": "npm",
+      "name": "fflate",
+      "dev": true,
+      "purpose": "Zips a mod for release (scripts/lib/package.mjs)",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02: current, no known vulnerability (npm audit); in use before the shared list"
+    },
+    {
+      "kind": "npm",
+      "name": "sharp",
+      "dev": true,
+      "purpose": "Makes the mods' thumbnails (npm run thumbnail)",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02: no known vulnerability (npm audit). 0.35.6 was released 2026-11-28 and taken a day later, under the 14-day age; kept, as it becomes eligible on 2026-12-12"
+    },
+    {
+      "kind": "npm",
+      "name": "@agni/*",
+      "address": "https://downloads.agnisky.com/agni-packages/*",
+      "dev": true,
+      "purpose": "The shared check scripts, from the workspace's release on downloads.agnisky.com",
+      "approved": "2026-12-02",
+      "vetting": "Agni Sky's own packages, built and released from agni-workspace"
+    },
+    {
+      "kind": "action",
+      "name": "actions/cache",
+      "purpose": "Keeps the downloaded Factorio headless server between smoke-test runs",
+      "approved": "2026-12-02",
+      "vetting": "GitHub's own, by its major tag. Reviewed with the maintainer on 2026-12-02"
+    },
+    {
+      "kind": "action",
+      "name": "actions/upload-artifact",
+      "purpose": "Keeps the packaged mods' zips from a CI or release run",
+      "approved": "2026-12-02",
+      "vetting": "GitHub's own, by its major tag. Reviewed with the maintainer on 2026-12-02"
+    },
+    {
+      "kind": "action",
+      "name": "leafo/gh-actions-lua",
+      "purpose": "Installs Lua 5.2 on the runner, for luacheck",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02: pinned to the v13.1.0 commit the same day (it ran by tag); in use before the shared list"
+    },
+    {
+      "kind": "action",
+      "name": "leafo/gh-actions-luarocks",
+      "purpose": "Installs LuaRocks on the runner, to install luacheck",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02: pinned to the v6.1.1 commit the same day (it ran by tag); in use before the shared list"
+    },
+    {
+      "kind": "tool",
+      "name": "luacheck",
+      "purpose": "Lints the mods' Lua (.luacheckrc), installed in CI with luarocks at 1.2.0",
+      "approved": "2026-12-02",
+      "vetting": "Reviewed with the maintainer on 2026-12-02; in use before the shared list"
+    }
+  ],
+  "trials": [],
+  "review": []
+}

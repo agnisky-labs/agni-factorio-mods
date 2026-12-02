@@ -1,0 +1,10 @@
+{
+  "docLinks": {
+    "roots": ["docs", ".claude"],
+    "generatedFolders": ["node_modules/", "dist/"]
+  },
+  "versions": {
+    "unpinnedActions": true,
+    "sources": { "npm": ["package.json"], "workflows": [".github/workflows"] }
+  }
+}

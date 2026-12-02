@@ -7,7 +7,7 @@ My Factorio mods.
 | [Bulk Materials](mods/bulk-materials/README.md) | Production and speed multipliers for gears, circuits, steel, concrete and other intermediates |
 | [Emergency Drone Kit](mods/emergency-drone-kit/README.md) | 50 construction robots in a crate at the crash site, with a fuel-burning harness to carry them |
 
-Each version is on the [Releases](../../releases) page. Older zips are in [archive](archive/).
+Each version is on the [Releases](https://github.com/agnisky-labs/factorio-mods/releases) page. Older zips are in [archive](archive/).
 
 ## Development
 

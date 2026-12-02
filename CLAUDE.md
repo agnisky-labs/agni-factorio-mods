@@ -34,6 +34,8 @@ not in your context, say so and stop: do not work without them, and do not recon
   `tests/smoke-check.mjs`. It exits by itself.
 - `npm run api-diff -- <from> <to> [<mod>]` with `FACTORIO_DATA` or `FACTORIO_BIN`.
 - luacheck (`.luacheckrc`) runs only in CI.
+- `npm run check:docs` (links between documents) and `npm run check:packages` (everything used is on `.claude/approved.json`), from
+  `@agni/dev-tools`, with their settings in `agni.config.json`; `npm run versions` before adding or upgrading anything.
 
 ## Layout
 
