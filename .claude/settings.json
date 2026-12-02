@@ -108,8 +108,6 @@
       "Read(**/id_ed25519*)"
     ],
     "ask": [
-      "Bash(git push*)",
-      "PowerShell(git push*)",
       "Bash(gh issue create*)",
       "Bash(gh issue edit*)",
       "Bash(gh issue comment*)",
