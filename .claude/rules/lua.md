@@ -24,7 +24,7 @@ its `data/` folder, not memory. If the docs don't answer it, say so and ask; don
 - **Every setting has a locale name** in `locale/en/*.cfg` (`[mod-setting-name]`), and a description where the name isn't enough
   (`[mod-setting-description]`). `npm test` checks the names and that no locale key is left without its setting.
 - **Startup settings are read once,** at the top of `data.lua`, through `settings.startup[name].value`.
-- **A change a player can see** gets a line in `changelog.txt`, in the top section (see `CLAUDE.md`, "Versions").
+- **A change a player can see** gets a line in `changelog.txt`, in the top section (see `CLAUDE.md`, "Invariants").
 
 ## Style
 
