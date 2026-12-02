@@ -5,6 +5,9 @@
   },
   "versions": {
     "unpinnedActions": true,
-    "sources": { "npm": ["package.json"], "workflows": [".github/workflows"] }
+    "sources": {
+      "npm": ["package.json"],
+      "workflows": [".github/workflows"]
+    }
   }
 }
