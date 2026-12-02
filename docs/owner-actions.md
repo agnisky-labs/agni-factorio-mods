@@ -9,6 +9,13 @@ public: nothing private goes here.
 
 - [ ] **Repository settings:** turn on "Automatically delete head branches" (Settings, General, Pull Requests), so a merged
   branch goes by itself. Choices: turn it on; no change. (Raised 2026-12-01.)
+- [ ] **A ruleset for `main`** (the workspace's rule register, row N5: the maintainer chose it on 2026-12-02; the repository is
+  public, so GitHub's free plan allows it). In Settings, Rules, Rulesets: New ruleset, New branch ruleset. Name it `main`, set
+  Enforcement status to Active, and under Target branches add the default branch. Turn on: Restrict deletions; Require a pull
+  request before merging (0 required approvals); Require status checks to pass, adding `Tests and zips`, `Lua lint`,
+  `Load in Factorio (base)` and `Load in Factorio (space-age)`; Block force pushes. Leave the bypass list empty. Releases are
+  unaffected: they publish a GitHub release with its tag, never a commit to `main`. Choices: create it; no change.
+  (Raised 2026-12-02.)
 
 ## On this PC
 
