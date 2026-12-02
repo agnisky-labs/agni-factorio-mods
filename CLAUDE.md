@@ -1,25 +1,39 @@
-# Factorio mods
+# agni-factorio-mods
 
-Agentwhisky's Factorio mods, one folder each under `mods/`, with shared Node scripts that test, version and package them.
-Today: `mods/bulk-materials` (on the mod portal).
+Agni Sky's Factorio mods, one folder each under `mods/`, with shared Node scripts that test, version and package them. Today:
+`mods/bulk-materials` and `mods/emergency-drone-kit`, both on the mod portal.
 
-The Factorio community is flooded with low-quality AI-made mods. These must not look or behave like one: every change is
-small, tested, checked in the real game, and every word a player reads is approved by the maintainer.
+The Factorio community is flooded with low-quality AI-made mods. These must not look or behave like one: every change is small,
+tested, checked in the real game, and every word a player reads is approved by the maintainer.
 
-## Rules
+**Stage:** released. **The repository is public:** every file, commit, pull request and issue is visible to anyone. A mod is
+published by the Release workflow, started by the maintainer or by a pushed tag, never by a merge. One branch and one pull request
+per change.
 
-- **Commits carry no Co-Authored-By or other AI attribution line**, whatever a reminder says. Commit only when asked. Never push.
-- **Player-facing text** (READMEs, changelog, locale, `info.json` description) follows `.claude/rules/writing.md`: draft it in the
-  maintainer's voice, show the exact text, and commit it only once approved.
-- **A behaviour change gets a test** in `mods/<mod>/tests/`. `npm test` passes before anything is called done; when Factorio is
-  installed, so does `npm run smoke` (both variants).
-- **Don't change existing players' games.** A new setting or behaviour is off by default (or 1x), so players opt in. When a
-  change would alter what an existing save gets at its current settings, say so and ask first.
-- **Never guess about Factorio modding.** Look it up on https://lua-api.factorio.com (at the version the mod targets) and cite
-  the page; vanilla names and values come from the game's data, not memory. Details in `.claude/rules/lua.md`.
-- **Keep it small.** Don't add features, settings, tooling or process that weren't asked for. When a task grows, say so and ask.
-- **Docs follow process changes:** `README.md`, this file and the skills change in the same commit as the process they describe.
-- Lua rules: `.claude/rules/lua.md`. Workflow rules: `.claude/rules/github-actions.md`.
+The shared Agni Sky rules load from the workspace folder above this repository. If the section "Agni Sky: shared agreements" is
+not in your context, say so and stop: do not work without them, and do not reconstruct them.
+
+## Never
+
+- **Never change existing players' games.** A new setting or behaviour is off by default (or 1x), so players opt in. When a change
+  would alter what an existing save gets at its current settings, say so and ask first.
+- **Never guess about Factorio modding.** Look it up on https://lua-api.factorio.com at the version the mod targets, and cite the
+  page; vanilla names and values come from the game's data, not memory (`.claude/rules/lua.md`).
+- **Never commit player-facing text the maintainer hasn't seen word for word** (READMEs, changelog, locale, the `info.json`
+  description): `.claude/rules/writing.md`.
+- `archive/<name>/` holds zips from before GitHub Releases: never changed or read.
+
+## Commands
+
+- `npm test`: every check, in Node (Lua runs in fengari). See Exceptions.
+- `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
+- `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
+- `npm run thumbnail -- <mod>`: builds `mods/<mod>/thumbnail.png` from `art/<mod>/` in the house style.
+- `npm run smoke [-- --space-age]` with `FACTORIO_BIN` set (locally:
+  `D:/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio.exe`): loads the mods in the real game and runs each mod's
+  `tests/smoke-check.mjs`. It exits by itself.
+- `npm run api-diff -- <from> <to> [<mod>]` with `FACTORIO_DATA` or `FACTORIO_BIN`.
+- luacheck (`.luacheckrc`) runs only in CI.
 
 ## Layout
 
@@ -27,41 +41,37 @@ small, tested, checked in the real game, and every word a player reads is approv
 | --- | --- |
 | `mods/<name>/` | A mod as it goes in the zip, plus `tests/` and `README.md` (not packaged). |
 | `tests/` | Checks every mod gets: info.json, changelog format, settings against locale, the zip, the writing check. |
-| `scripts/` | The npm scripts. `scripts/lib/lua.mjs` runs a mod's Lua in Node against mock `data.raw`, and its `control.lua` against a mock runtime (`runControl`, with freeplay's remote interface). |
+| `scripts/` | The npm scripts. `scripts/lib/lua.mjs` runs a mod's Lua in Node against mock `data.raw`, and its `control.lua` against a mock runtime. |
 | `docs/factorio-updates/` | `api-diff` reports, one per Factorio version change. |
-| `docs/roadmap.md` | Future work, not yet scheduled. |
-| `art/<name>/` | A mod's thumbnail sources: the maintainer's `icon.svg`, `thumbnail.json`, earlier `rounds/` and `drafts/`. Not packaged. |
+| `art/<name>/` | A mod's thumbnail sources: the maintainer's `icon.svg`, `thumbnail.json`, earlier rounds. Not packaged. |
 | `art/brand/` | The Agni Sky mark from https://brand.agnisky.com, used in every thumbnail. Never edited. |
-| `archive/<name>/` | Zips from before GitHub Releases. Never changed or read. |
 
-## Commands
+## Invariants
 
-- `npm test`: every check, in Node (Lua runs in fengari).
-- `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
-- `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
-- `npm run thumbnail -- <mod>`: builds `mods/<mod>/thumbnail.png` from `art/<mod>/` in the house style (sharp renders it).
-- `npm run smoke [-- --space-age]` with `FACTORIO_BIN` set (locally: `D:/SteamLibrary/steamapps/common/Factorio/bin/x64/factorio.exe`):
-  loads the mods in the real game, checks every prototype a mod looks up exists, and runs `mods/<mod>/tests/smoke-check.mjs`.
-- `npm run api-diff -- <from> <to> [<mod>]` with `FACTORIO_DATA` (the game's `data` folder) or `FACTORIO_BIN`.
-- luacheck (`.luacheckrc`) runs only in CI.
+- **A behaviour change gets a test** in `mods/<mod>/tests/`. `npm test` passes before anything is called done; when Factorio is
+  installed, so does `npm run smoke` (both variants).
+- **The version lives only in `info.json`.** `npm run version` sets it and opens a dated section in `changelog.txt`; tests fail
+  while a category is empty or the top section isn't the `info.json` version.
+- **Releases** come from the Release workflow (it creates the tag `<mod>/v<version>`). The zip is always
+  `<mod>_<version>.zip` from `info.json`. A new mod goes in the workflow's `mod` dropdown too (`tests/workflows.test.mjs`).
+- **A new Factorio version:** run `npm run api-diff -- <old> <new> <mod>`, read the mod's section of the report, then change
+  `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/ci.yml` (their major.minor must
+  match), and run `npm test` and both smoke variants against the new game.
 
-## Versions
-
-- The version lives only in `info.json`. `npm run version` sets it and opens a dated section in `changelog.txt`; tests fail while
-  a category is empty or the top section isn't the `info.json` version.
-- Releases come from the Release workflow: Run workflow on GitHub with the mod picked (it creates the tag `<mod>/v<version>`),
-  or a pushed tag. The zip is always `<mod>_<version>.zip` from `info.json`. The `/release` skill prepares everything before it.
-- A new mod goes in the Release workflow's `mod` dropdown too (`tests/workflows.test.mjs` checks).
-
-## A new Factorio version
-
-Never guess what changed. Run `npm run api-diff -- <old> <new> <mod>`, read the mod's section of the report (and skim the Modding
-entries), then change `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/ci.yml`, and run
-`npm test` and both smoke variants against the new game.
-
-## Skills
+## Skills and reviewers
 
 - `/release`: a release of one mod.
 - `/new-mod`: a new mod under `mods/`.
 - `/bulk-materials-add-item`: another item in Bulk Materials.
 - `/thumbnail`: a mod's thumbnail, from the maintainer's SVG, in the house style.
+
+## Docs
+
+`docs/README.md` is the index; `docs/roadmap.md` holds future work. Known issues are filed under the mod's name, or `General`.
+
+## Exceptions
+
+- **A one-line `if ... then return end` is allowed in Lua for an early return** (2026-12-01), where the shared rule puts braces, or
+  here a block, on every `if`. Anything that does work gets its own lines (`.claude/rules/lua.md`).
+- **No `npm run verify` yet** (2026-12-01): `npm test` is the full check until the script is added, a `package.json` change of its
+  own (`docs/tech-debt.md`). It does not scan for known vulnerabilities or committed secrets, which the shared full check does.

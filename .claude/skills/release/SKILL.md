@@ -1,11 +1,11 @@
 ---
 name: release
-description: Prepare a release of one mod: choose the version, set it (info.json and the changelog section), review, check in the real game, commit and tag. The maintainer pushes; the Release workflow publishes the GitHub Release. Use when the maintainer asks to release, cut a version, or ship a mod.
+description: Prepare a release of one mod: choose the version, set it (info.json and the changelog section), review, check in the real game, commit on a release branch and push it for a pull request. The maintainer merges; the Release workflow publishes the GitHub Release. Use when the maintainer asks to release, cut a version, or ship a mod.
 ---
 
 # Release
 
-Never push. Commits carry no AI attribution line.
+Work on a branch, `release/<mod>-<version>`, started from a freshly pulled `main`. The shared rules for commits and pushing hold.
 
 1. **What's in it:** `git log <mod>/v<last>..HEAD -- mods/<mod>` (or since the last release commit when there's no tag yet), and
    the top section of `mods/<mod>/changelog.txt`. Propose the version and why: patch for fixes, minor for new items or settings
@@ -21,7 +21,7 @@ Never push. Commits carry no AI attribution line.
 7. **In the game,** by the maintainer, with `npm run link -- <mod>` and any `<mod>_*.zip` moved out of the mods folder: the settings
    show their names and descriptions, and the changed behaviour works (for Bulk Materials: an assembler on gears shows the
    multiplied output and the right time, with and without Space Age).
-8. **Commit,** once asked: `Release <mod> <version>`. No tag: the workflow makes it.
-9. **What's left for the maintainer:** push and merge to `main`, then on GitHub Actions, Release, Run workflow with the mod
+8. **Commit** `Release <mod> <version>` on the release branch. No tag: the workflow makes it. Push the branch with `/agni:push`.
+9. **What's left for the maintainer:** merge the pull request into `main`, then on GitHub Actions, Release, Run workflow with the mod
    picked (a dry run first if anything in the workflow changed). It tags `<mod>/v<version>`, runs CI and publishes the GitHub
    Release with `<mod>_<version>.zip`. Then upload that zip to https://mods.factorio.com/.
