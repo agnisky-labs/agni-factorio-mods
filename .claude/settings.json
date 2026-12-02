@@ -105,22 +105,11 @@
       "Read(~/.claude/.credentials.json)",
       "Read(**/*.pem)",
       "Read(**/id_rsa*)",
-      "Read(**/id_ed25519*)"
+      "Read(**/id_ed25519*)",
+      "Read(**/bin/Debug/**)",
+      "Read(**/bin/Release/**)"
     ],
-    "ask": [
-      "Bash(gh issue create*)",
-      "Bash(gh issue edit*)",
-      "Bash(gh issue comment*)",
-      "Bash(gh issue close*)",
-      "Bash(gh issue reopen*)",
-      "PowerShell(gh issue create*)",
-      "PowerShell(gh issue edit*)",
-      "PowerShell(gh issue comment*)",
-      "PowerShell(gh issue close*)",
-      "PowerShell(gh issue reopen*)",
-      "Edit(**/.github/**)",
-      "Edit(**/.claude/approved.json)"
-    ],
+    "ask": [],
     "defaultMode": "auto"
   },
   "enabledPlugins": {
