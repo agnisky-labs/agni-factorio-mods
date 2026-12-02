@@ -9,10 +9,6 @@ public: nothing private goes here.
 
 - [ ] **Repository settings:** turn on "Automatically delete head branches" (Settings, General, Pull Requests), so a merged
   branch goes by itself. Choices: turn it on; no change. (Raised 2026-12-01.)
-- [ ] **The repository's name:** `factorio-mods`, where the shared rule names a repository `agni-<name>`. Renaming it on GitHub
-  (Settings, General) keeps redirects from the old address; the mod portal's links and the workspace's `repos.json` then follow.
-  Choices: rename to `agni-factorio-mods`; no change. (Raised 2026-12-01.)
-
 ## On this PC
 
 - [ ] **Trust the folder:** open agni-factorio-mods once in Claude Code and accept the prompt to trust it. Until then a session
