@@ -17,7 +17,7 @@ Work on a branch, `release/<mod>-<version>`, started from a freshly pulled `main
 4. **The changelog:** draft one entry per change a player can notice, following `.claude/rules/writing.md`. Show the maintainer
    the exact text; change it until they approve it.
 5. **Review:** run `/code-review` on the diff since the last release and fix what it finds.
-6. **Checks:** `npm test`, `npm run smoke`, `npm run smoke -- --space-age`. A failure is fixed, never skipped.
+6. **Checks:** `npm run verify`, `npm run smoke`, `npm run smoke -- --space-age`. A failure is fixed, never skipped.
 7. **In the game,** by the maintainer, with `npm run link -- <mod>` and any `<mod>_*.zip` moved out of the mods folder: the settings
    show their names and descriptions, and the changed behaviour works (for Bulk Materials: an assembler on gears shows the
    multiplied output and the right time, with and without Space Age).

@@ -25,7 +25,9 @@ not in your context, say so and stop: do not work without them, and do not recon
 
 ## Commands
 
-- `npm test`: every check, in Node (Lua runs in fengari). See Exceptions.
+- `npm run verify`: every check that runs on this PC. `npm test` (the tests, in Node; Lua runs in fengari), `npm run check`
+  (links between documents, the approved technologies, committed secrets), `npm run package` (every mod's zip, in `dist/`) and
+  `npm run audit`. Not in it: luacheck (CI only) and the smoke tests in the game (below).
 - `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
 - `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
 - `npm run thumbnail -- <mod>`: builds `mods/<mod>/thumbnail.png` from `art/<mod>/` in the house style.
@@ -50,15 +52,15 @@ not in your context, say so and stop: do not work without them, and do not recon
 
 ## Invariants
 
-- **A behaviour change gets a test** in `mods/<mod>/tests/`. `npm test` passes before anything is called done; when Factorio is
-  installed, so does `npm run smoke` (both variants).
+- **A behaviour change gets a test** in `mods/<mod>/tests/`. `npm run verify` passes before anything is called done; when Factorio
+  is installed, so does `npm run smoke` (both variants).
 - **The version lives only in `info.json`.** `npm run version` sets it and opens a dated section in `changelog.txt`; tests fail
   while a category is empty or the top section isn't the `info.json` version.
 - **Releases** come from the Release workflow (it creates the tag `<mod>/v<version>`). The zip is always
   `<mod>_<version>.zip` from `info.json`. A new mod goes in the workflow's `mod` dropdown too (`tests/workflows.test.mjs`).
 - **A new Factorio version:** run `npm run api-diff -- <old> <new> <mod>`, read the mod's section of the report, then change
   `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/ci.yml` (their major.minor must
-  match), and run `npm test` and both smoke variants against the new game.
+  match), and run `npm run verify` and both smoke variants against the new game.
 
 ## Skills and reviewers
 
@@ -75,5 +77,3 @@ not in your context, say so and stop: do not work without them, and do not recon
 
 - **A one-line `if ... then return end` is allowed in Lua for an early return** (2026-12-01), where the shared rule puts braces, or
   here a block, on every `if`. Anything that does work gets its own lines (`.claude/rules/lua.md`).
-- **No `npm run verify` yet** (2026-12-01): `npm test` is the full check until the script is added, a `package.json` change of its
-  own (`docs/tech-debt.md`). It does not scan for known vulnerabilities or committed secrets, which the shared full check does.

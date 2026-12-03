@@ -15,7 +15,7 @@ Needs Node 24.
 
 ```sh
 npm install
-npm test
+npm run verify
 npm run package -- bulk-materials
 ```
 
@@ -34,7 +34,7 @@ every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it wit
 
 1. `npm run version -- bulk-materials patch` (or minor, major, x.y.z). This sets the version in `info.json` and adds a section
    to `changelog.txt`.
-2. Fill in the changelog, then `npm test`.
+2. Fill in the changelog, then `npm run verify`.
 3. Commit and merge to main.
 4. On GitHub, Actions, Release, Run workflow, and pick the mod. It tags `bulk-materials/v<version>`, runs the checks and
    creates the release with `bulk-materials_<version>.zip`. Tick dry run to check everything without releasing. Pushing the
