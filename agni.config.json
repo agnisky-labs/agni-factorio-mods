@@ -1,13 +1,40 @@
 {
   "docLinks": {
-    "roots": ["docs", ".claude"],
-    "generatedFolders": ["node_modules/", "dist/"]
+    "roots": [
+      "docs",
+      ".claude"
+    ],
+    "generatedFolders": [
+      "node_modules/",
+      "dist/"
+    ]
   },
   "versions": {
-    "unpinnedActions": true,
     "sources": {
-      "npm": ["package.json"],
-      "workflows": [".github/workflows"]
+      "npm": [
+        "package.json"
+      ],
+      "workflows": [
+        ".github/workflows"
+      ]
     }
+  },
+  "scripts": {
+    "allow": {
+      "package": "Builds each mod's zip in dist/.",
+      "link": "Links a mod into the local Factorio mods folder, or unlinks it.",
+      "smoke": "Loads the mods in the real game (FACTORIO_BIN) and runs each mod's smoke check; it exits by itself.",
+      "changelog": "Prints one version's changelog section, the notes of a GitHub Release.",
+      "api-diff": "Writes the API changes between two Factorio versions to docs/factorio-updates/.",
+      "thumbnail": "Builds a mod's thumbnail.png from art/<mod>/ in the house style."
+    }
+  },
+  "workflows": {
+    "allowAddresses": [
+      "factorio.com"
+    ]
+  },
+  "approved": {
+    "readmeFile": "CONTRIBUTING.md"
   }
 }

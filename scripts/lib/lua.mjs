@@ -204,11 +204,8 @@ export function runDataStage(dir, options = {}) {
 
 export const ALL_DLC = { base: '2.0.0', 'space-age': '2.0.0', quality: '2.0.0', 'elevated-rails': '2.0.0' };
 
-// A mock of the runtime for control.lua: script (handlers kept to be fired; nil unregisters), defines.events (each name is
-// its own value), storage, log, prototypes.item / .entity, game.players / game.get_player, players and containers
-// ("crates", found with find_entities_filtered by name) that insert into a limited space, a surface that records spills,
-// and remote with freeplay's interface (data/base/script/freeplay/freeplay.lua) when the world has one.
-// remote.call errors on an unknown interface or function, as the game does (LuaRemote.call).
+// A mock of the runtime for control.lua: script, defines.events, storage, log, prototypes, players and crates with limited
+// space, a surface that records spills, and freeplay's remote interface; remote.call errors on an unknown name, as the game does.
 const CONTROL_PRELUDE = `
 local world = __world
 __world = world

@@ -1,0 +1,113 @@
+# The pull request check: the tests, the zips, luacheck, and a load of every mod in the Factorio headless server (base only and
+# with Space Age), which also checks every prototype a mod looks up exists. Release calls it before publishing.
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # The Factorio the mods are loaded in. Its major.minor must be the factorio_version in the mods' info.json, and moves with
+  # them. Versions: https://factorio.com/download/archive
+  FACTORIO_VERSION: 2.1.25
+
+jobs:
+  test:
+    name: Tests and zips
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Run the tests
+        run: npm test
+
+      - name: Look for committed secrets
+        run: npm run check:secrets
+
+      - name: Audit the dependencies
+        run: npm run audit
+
+      - name: Build the zips
+        run: npm run package
+
+      - name: Keep the zips
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mods
+          path: dist/*.zip
+          retention-days: 14
+
+  lint:
+    name: Lua lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Lua
+        uses: leafo/gh-actions-lua@32909a2dea0a48c433aec79e7fcd31b4cd55800f # v13.1.0
+        with:
+          luaVersion: '5.2'
+
+      - name: Set up LuaRocks
+        uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
+
+      - name: Install luacheck
+        run: luarocks install luacheck 1.2.0
+
+      - name: Run luacheck
+        run: luacheck mods
+
+  smoke:
+    name: Load in Factorio (${{ matrix.variant }})
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, space-age]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Cache the headless server
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/factorio
+          key: factorio-headless-${{ env.FACTORIO_VERSION }}
+
+      - name: Download the headless server
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: curl -fsSL "https://factorio.com/get-download/$FACTORIO_VERSION/headless/linux64" | tar -xJ -C "$RUNNER_TEMP"
+
+      - name: Load every mod
+        env:
+          FACTORIO_BIN: ${{ runner.temp }}/factorio/bin/x64/factorio
+        run: npm run smoke -- ${{ matrix.variant == 'space-age' && '--space-age' || '' }}

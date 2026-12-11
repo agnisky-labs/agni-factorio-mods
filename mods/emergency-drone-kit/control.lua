@@ -15,13 +15,8 @@ local CRATE_SEARCH_RADIUS = 10
 --- The fuel slot is topped up to this many pieces of the fuel already in it
 local REFILL_TO = 5
 
--- What the mod keeps in storage. A later version that adds a field also sets it in on_configuration_changed.
---   kits                  this game gives kits (a new freeplay game)
---   first_player_pending  the next player created is the first one
---   place_crate_for       the player whose crate is placed on the next tick
---   fuel_choice           per player, the fuel they chose for their roboport (created when first needed)
---   fuel_window           per player, while their roboport's window is open: what its slot held and what was burning
---                         when it opened (created when first needed)
+-- What the mod keeps in storage: kits, first_player_pending, place_crate_for, and per player fuel_choice and fuel_window.
+-- A later version that adds a field also sets it in on_configuration_changed.
 
 
 -- Freeplay ----------------------------------------------------------------------------------------------------------
@@ -143,9 +138,8 @@ end
 
 -- Fuel --------------------------------------------------------------------------------------------------------------
 
--- The player chooses the fuel in the roboport's own window, the only place its slot can be changed: whatever the slot
--- holds when they close it is their choice, and taking the fuel out means none. Outside that window, an empty slot
--- means the burner used the fuel up, so it is refilled with the chosen fuel.
+-- The fuel is chosen in the roboport's own window, the only place its slot can change: what the slot holds on closing is
+-- the choice (empty means none). Outside that window an empty slot means the fuel burned up, so it is refilled.
 
 local function fuel_storage()
     storage.fuel_choice = storage.fuel_choice or {}

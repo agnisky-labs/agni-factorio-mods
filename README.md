@@ -1,48 +1,62 @@
-# Factorio Mods
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://cdn.agnisky.com/v1/agnisky/mark/mark-on-dark.svg">
+    <img src="https://cdn.agnisky.com/v1/agnisky/mark/mark-default.svg" alt="Agni Sky" width="96">
+  </picture>
+</p>
 
-My Factorio mods.
+<h1 align="center">Factorio Mods</h1>
+
+<p align="center">
+  Factorio mods by Agni Sky, each one small, tested and checked in the real game.
+</p>
+
+<!-- agni-readme:badges:start -->
+<p align="center">
+  <a href="https://github.com/agnisky-labs/agni-factorio-mods/actions/workflows/tests.yml"><img src="https://github.com/agnisky-labs/agni-factorio-mods/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/license-all%20rights%20reserved-64748b" alt="License: all rights reserved">
+  <img src="https://img.shields.io/badge/stage-released-2e7d32" alt="Stage: released">
+</p>
+<!-- agni-readme:badges:end -->
+
+<p align="center">
+  <a href="https://github.com/agnisky-labs/agni-factorio-mods/releases">Releases</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/roadmap.md">Roadmap</a>
+</p>
+
+## About
+
+Factorio mods by Agni Sky. Each one does one thing, comes with tests, and is loaded in the real game before every release.
 
 | Mod | Description |
 | :-- | :-- |
 | [Bulk Materials](mods/bulk-materials/README.md) | Production and speed multipliers for gears, circuits, steel, concrete and other intermediates |
 | [Emergency Drone Kit](mods/emergency-drone-kit/README.md) | 50 construction robots in a crate at the crash site, with a fuel-burning harness to carry them |
 
-Each version is on the [Releases](https://github.com/agnisky-labs/agni-factorio-mods/releases) page. Older zips are in [archive](archive/).
+Each version is on the [Releases](https://github.com/agnisky-labs/agni-factorio-mods/releases) page. Older zips are in
+[archive](archive/).
 
-## Development
+## Getting started
 
-Needs Node 24.
+Install a mod from the game's mod browser (Mods, Install) by its name, or download its zip from the
+[Releases](https://github.com/agnisky-labs/agni-factorio-mods/releases) page.
 
-```sh
-npm install
-npm run verify
-npm run package -- bulk-materials
-```
+## Documentation
 
-`npm run link -- bulk-materials` links the mod folder into `%APPDATA%\Factorio\mods` so the game loads it straight from here.
-Move any `bulk-materials_*.zip` out of the mods folder while it's linked. `--unlink` removes the link.
+- The mods: [Bulk Materials](mods/bulk-materials/README.md) and [Emergency Drone Kit](mods/emergency-drone-kit/README.md).
+- Status: [roadmap](docs/roadmap.md) and [known issues](docs/known-issues.md).
+- Releasing: [docs/guides/releasing.md](docs/guides/releasing.md).
+- The full index is in [docs/README.md](docs/README.md).
 
-`npm run smoke` loads every mod in Factorio and creates a save, using a temporary config so saves and the mod list aren't touched.
-Set `FACTORIO_BIN` to the game executable. Add `--space-age` to load with Space Age.
+## Contributing
 
-Lua linting (luacheck) only runs on GitHub.
+Setting up, the commands and the checks: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-`npm run thumbnail -- <mod>` builds `mods/<mod>/thumbnail.png` from the icon in `art/<mod>/icon.svg`, in the same style for
-every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it with `offsetX` and `offsetY`.
+## Security
 
-## Releasing
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-1. `npm run version -- bulk-materials patch` (or minor, major, x.y.z). This sets the version in `info.json` and adds a section
-   to `changelog.txt`.
-2. Fill in the changelog, then `npm run verify`.
-3. Commit and merge to main.
-4. On GitHub, Actions, Release, Run workflow, and pick the mod. It tags `bulk-materials/v<version>`, runs the checks and
-   creates the release with `bulk-materials_<version>.zip`. Tick dry run to check everything without releasing. Pushing the
-   tag yourself does the same.
-5. Upload the zip to the mod portal.
+## License
 
-## New Factorio versions
-
-`npm run api-diff -- <old> <new> bulk-materials` writes a report of the modding changes between two Factorio versions,
-from the API docs and the game's changelog, starting with the ones that touch what the mod uses. Reports are kept in
-[docs/factorio-updates](docs/factorio-updates/).
+All rights reserved. See [LICENSE](LICENSE).

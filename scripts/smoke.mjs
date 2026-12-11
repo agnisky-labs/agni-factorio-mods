@@ -1,10 +1,5 @@
-// npm run smoke -- [--space-age] [--keep] [<mod>...]
-// Loads the mods in a real Factorio (FACTORIO_BIN) with a temporary config and write-data folder:
-//   1. --create a save with the mods enabled (default settings);
-//   2. --dump-data with and without the mods; every prototype a mod looks up must exist (with --space-age);
-//   3. a probe mod logs the game's own item weights (mods off) for the items each mod looks up;
-//   4. mods/<mod>/tests/smoke-check.mjs, when there is one, gets all of the above.
-// Also reports recipes that make a looked-up item but aren't looked up themselves.
+// npm run smoke -- [--space-age] [--keep] [<mod>...]: loads the mods in a real Factorio (FACTORIO_BIN), checks that every
+// prototype a mod looks up exists, logs the game's item weights, and runs each mod's tests/smoke-check.mjs on the results.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -7,8 +7,6 @@ public: nothing private goes here.
 
 ## In GitHub
 
-- [ ] **Repository settings:** turn on "Automatically delete head branches" (Settings, General, Pull Requests), so a merged
-  branch goes by itself. Choices: turn it on; no change. (Raised 2026-12-01.)
 - [ ] **A ruleset for `main`** (the workspace's rule register, row N5: the maintainer chose it on 2026-12-02; the repository is
   public, so GitHub's free plan allows it). In Settings, Rules, Rulesets: New ruleset, New branch ruleset. Name it `main`, set
   Enforcement status to Active, and under Target branches add the default branch. Turn on: Restrict deletions; Require a pull

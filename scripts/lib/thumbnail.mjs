@@ -1,8 +1,5 @@
-// The house style for mod thumbnails, 144x144 (the mod portal's size): the mod's icon (art/<mod>/icon.svg) as an
-// orange silhouette on a dark background, with the Agni Sky mark (art/brand/) in the bottom-right corner.
-// The icon's shapes go in as a mask, so only its shape is used, not its colours. It goes in as markup, not as an <image>:
-// the renderer draws an SVG <image> as a low-resolution bitmap, which blurs it. So that nothing in the icon can reach the
-// rest of the picture, an icon with a <style> or <script> element, or an id starting thumb-, is refused.
+// The house style for 144x144 mod thumbnails: art/<mod>/icon.svg as an orange silhouette on dark, the Agni Sky mark bottom
+// right. The icon goes in as a markup mask (an <image> blurs); one with <style>, <script> or a thumb- id is refused.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';

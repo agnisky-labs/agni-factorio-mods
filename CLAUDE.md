@@ -7,7 +7,7 @@ The Factorio community is flooded with low-quality AI-made mods. These must not 
 tested, checked in the real game, and every word a player reads is approved by the maintainer.
 
 **Stage:** released. **The repository is public:** every file, commit, pull request and issue is visible to anyone. A mod is
-published by the Release workflow, started by the maintainer or by a pushed tag, never by a merge. One branch and one pull request
+published by the Release workflow, started by hand by the maintainer, never by a merge. One branch and one pull request
 per change.
 
 The shared Agni Sky rules load from the workspace folder above this repository. If the section "Agni Sky: shared agreements" is
@@ -26,7 +26,8 @@ not in your context, say so and stop: do not work without them, and do not recon
 ## Commands
 
 - `npm run verify`: every check that runs on this PC. `npm test` (the tests, in Node; Lua runs in fengari), `npm run check`
-  (links between documents, the approved technologies, committed secrets), `npm run package` (every mod's zip, in `dist/`) and
+  (links between documents, the approved technologies, committed secrets, and the shared checks of `@agni/dev-tools`: script
+  names, workflows, writing, comments and the README outline), `npm run package` (every mod's zip, in `dist/`) and
   `npm run audit`. Not in it: luacheck (CI only) and the smoke tests in the game (below).
 - `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
 - `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
@@ -59,12 +60,12 @@ not in your context, say so and stop: do not work without them, and do not recon
 - **Releases** come from the Release workflow (it creates the tag `<mod>/v<version>`). The zip is always
   `<mod>_<version>.zip` from `info.json`. A new mod goes in the workflow's `mod` dropdown too (`tests/workflows.test.mjs`).
 - **A new Factorio version:** run `npm run api-diff -- <old> <new> <mod>`, read the mod's section of the report, then change
-  `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/ci.yml` (their major.minor must
+  `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/tests.yml` (their major.minor must
   match), and run `npm run verify` and both smoke variants against the new game.
 
 ## Skills and reviewers
 
-- `/release`: a release of one mod.
+- `/agni:release`: a release of one mod, following [docs/guides/releasing.md](docs/guides/releasing.md).
 - `/new-mod`: a new mod under `mods/`.
 - `/bulk-materials-add-item`: another item in Bulk Materials.
 - `/thumbnail`: a mod's thumbnail, from the maintainer's SVG, in the house style.

@@ -1,14 +1,8 @@
-# A GitHub Release of one mod, with <mod>_<version>.zip and its changelog section as notes. Started either way:
-#   - Actions, Release, Run workflow: pick the mod (the version comes from its info.json); the tag <mod>/v<version> is created on
-#     the release commit. Real releases only from main; "dry run" builds and checks everything but publishes nothing.
-#   - pushing a tag <mod>/v<version> yourself.
-# It checks the version matches info.json, the changelog has its section and the version isn't released yet, runs CI, then publishes.
-# The mod portal upload stays by hand.
+# A GitHub Release of one mod, started by hand: its zip, its changelog section as notes, and the tag <mod>/v<version>.
+# Real releases only from main; a dry run checks everything and publishes nothing. The mod portal upload stays by hand.
 name: Release
 
 on:
-  push:
-    tags: ['*/v*']
   workflow_dispatch:
     inputs:
       mod:
@@ -22,7 +16,7 @@ on:
         default: false
 
 concurrency:
-  group: release-${{ inputs.mod || github.ref_name }}
+  group: release-${{ inputs.mod }}
   cancel-in-progress: false
 
 permissions:
@@ -38,9 +32,11 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
 
@@ -48,43 +44,27 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          TAG_NAME: ${{ github.ref_name }}
           INPUT_MOD: ${{ inputs.mod }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          if [ "$EVENT" = "push" ]; then
-            if [[ ! "$TAG_NAME" =~ ^([a-z0-9_-]+)/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-              echo "The tag '$TAG_NAME' is not <mod>/v<x.y.z>." >&2
-              exit 1
-            fi
-            MOD="${BASH_REMATCH[1]}"
-            VERSION="${BASH_REMATCH[2]}"
-          else
-            MOD="$INPUT_MOD"
-            if [ "$DRY_RUN" != "true" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
-              echo "Real releases run from main (this run is on $GITHUB_REF). Tick dry run to try another branch." >&2
-              exit 1
-            fi
+          MOD="$INPUT_MOD"
+          if [ "$DRY_RUN" != "true" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Real releases run from main (this run is on $GITHUB_REF). Tick dry run to try another branch." >&2
+            exit 1
           fi
           if [ ! -f "mods/$MOD/info.json" ]; then
             echo "No mod '$MOD' under mods/." >&2
             exit 1
           fi
-          ACTUAL=$(node -p "require('./mods/$MOD/info.json').version")
-          VERSION="${VERSION:-$ACTUAL}"
-          if [ "$VERSION" != "$ACTUAL" ]; then
-            echo "The tag says $VERSION, mods/$MOD/info.json says $ACTUAL." >&2
-            exit 1
-          fi
+          VERSION=$(node -p "require('./mods/$MOD/info.json').version")
           npm run -s changelog -- "$MOD" "$VERSION" > /dev/null
           TAG="$MOD/v$VERSION"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "$TAG is already released. Bump the version first (npm run version)." >&2
             exit 1
           fi
-          if [ "$EVENT" != "push" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
-            echo "The tag $TAG already exists without a release. Push it again or delete it, then rerun." >&2
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
+            echo "The tag $TAG already exists without a release. Delete it, then rerun." >&2
             exit 1
           fi
           echo "Releasing $MOD $VERSION as $TAG from $GITHUB_SHA."
@@ -92,27 +72,31 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-  ci:
-    name: CI
+  tests:
+    name: Tests
     needs: check
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/tests.yml
 
   release:
     name: Publish the release
-    needs: [check, ci]
+    needs: [check, tests]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: release
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - name: Install
+        run: npm ci
 
       - name: Build the zip and the notes
         env:
@@ -124,13 +108,14 @@ jobs:
           ls -l "dist/${MOD}_${VERSION}.zip"
           cat "$RUNNER_TEMP/notes.md"
 
-      - uses: actions/upload-artifact@v7
+      - name: Keep the zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: dist/*.zip
           retention-days: 14
 
-      # On a tag push the tag exists; from the button, gh creates it on this commit.
+      # gh creates the tag on this commit.
       - name: Publish
         if: ${{ !inputs.dry-run }}
         env:

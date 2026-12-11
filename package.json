@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "node --test \"tests/**/*.test.mjs\" \"mods/*/tests/**/*.test.mjs\"",
-    "check": "npm run -s check:docs && npm run -s check:packages && npm run -s check:secrets",
+    "check": "npm run -s check:docs && npm run -s check:packages && npm run -s check:secrets && agni-scripts && agni-workflows && agni-writing && agni-comments && agni-readme",
     "verify": "npm test && npm run check && npm run package && npm run audit",
     "version": "node scripts/version.mjs",
     "package": "node scripts/package.mjs",
@@ -20,13 +20,14 @@
     "check:docs": "agni-doc-links",
     "check:packages": "agni-approved",
     "versions": "agni-versions",
+    "packages": "agni-approved --readme",
     "check:secrets": "agni-secrets",
     "audit": "agni-audit"
   },
   "devDependencies": {
-    "@agni/dev-tools": "https://downloads.agnisky.com/agni-packages/dev-tools/1.2.1/agni-dev-tools-1.2.1.tgz",
-    "fengari": "^0.1.5",
-    "fflate": "^0.8.3",
-    "sharp": "^0.35.6"
+    "@agni/dev-tools": "https://downloads.agnisky.com/agni-packages/dev-tools/1.5.0/agni-dev-tools-1.5.0.tgz",
+    "fengari": "0.1.5",
+    "fflate": "0.8.3",
+    "sharp": "0.35.6"
   }
 }
