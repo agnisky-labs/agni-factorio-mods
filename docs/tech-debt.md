@@ -3,6 +3,4 @@
 What works but breaks a current standard, or should be simpler. New work must not add to it. An item is taken when its file is
 being changed anyway, and removed when it is fixed. Bugs and wanted changes are in [known-issues.md](known-issues.md).
 
-- [ ] **Action versions** (`.github/workflows/`): the actions use major tags; the shared rule takes the newest release at least 14
-      days old, and pins an action not made by GitHub to its commit. Wanted: the workflows moved to the rule in one change.
-      (2026-12-01)
+None open.

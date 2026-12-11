@@ -10,7 +10,6 @@
     ]
   },
   "versions": {
-    "unpinnedActions": true,
     "sources": {
       "npm": [
         "package.json"
