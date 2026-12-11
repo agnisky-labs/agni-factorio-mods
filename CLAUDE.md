@@ -26,7 +26,8 @@ not in your context, say so and stop: do not work without them, and do not recon
 ## Commands
 
 - `npm run verify`: every check that runs on this PC. `npm test` (the tests, in Node; Lua runs in fengari), `npm run check`
-  (links between documents, the approved technologies, committed secrets), `npm run package` (every mod's zip, in `dist/`) and
+  (links between documents, the approved technologies, committed secrets, and the shared checks of `@agni/dev-tools`: script
+  names, workflows, writing, comments and the README outline), `npm run package` (every mod's zip, in `dist/`) and
   `npm run audit`. Not in it: luacheck (CI only) and the smoke tests in the game (below).
 - `npm run version -- <mod> <patch|minor|major|x.y.z>`: the only way to change a version.
 - `npm run package [-- <mod>]`, `npm run link -- <mod> [--unlink]`.
