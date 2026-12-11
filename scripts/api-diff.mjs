@@ -1,6 +1,5 @@
-// npm run api-diff -- <from> <to> [<mod>...] [--out <file>]
-// Modding changes between two Factorio versions, from the API JSON (lua-api.factorio.com, cached in .factorio/api/) and the
-// game's changelog.txt (FACTORIO_DATA or next to FACTORIO_BIN). Writes docs/factorio-updates/<from>-to-<to>.md.
+// npm run api-diff -- <from> <to> [<mod>...] [--out <file>]: the modding changes between two Factorio versions, from the
+// API JSON (cached in .factorio/api/) and the game's changelog.txt, written to docs/factorio-updates/<from>-to-<to>.md.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { prototypeLookups, readSettings } from './lib/lua.mjs';

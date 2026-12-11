@@ -1,6 +1,5 @@
-// npm run thumbnail -- <mod>
-// Builds mods/<mod>/thumbnail.png from art/<mod>/icon.svg (and art/<mod>/thumbnail.json) in the house style. A thumbnail
-// already there that looks different is kept first as art/<mod>/rounds/round-<n>.png.
+// npm run thumbnail -- <mod>: builds mods/<mod>/thumbnail.png from art/<mod>/ in the house style. A different thumbnail
+// already there is kept first as art/<mod>/rounds/round-<n>.png.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { requireMod } from './lib/mods.mjs';
