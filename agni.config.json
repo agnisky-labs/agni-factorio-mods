@@ -29,5 +29,10 @@
       "api-diff": "Writes the API changes between two Factorio versions to docs/factorio-updates/.",
       "thumbnail": "Builds a mod's thumbnail.png from art/<mod>/ in the house style."
     }
+  },
+  "workflows": {
+    "allowAddresses": [
+      "factorio.com"
+    ]
   }
 }

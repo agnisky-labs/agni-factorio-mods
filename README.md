@@ -37,8 +37,7 @@ every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it wit
 2. Fill in the changelog, then `npm run verify`.
 3. Commit and merge to main.
 4. On GitHub, Actions, Release, Run workflow, and pick the mod. It tags `bulk-materials/v<version>`, runs the checks and
-   creates the release with `bulk-materials_<version>.zip`. Tick dry run to check everything without releasing. Pushing the
-   tag yourself does the same.
+   creates the release with `bulk-materials_<version>.zip`. Tick dry run to check everything without releasing.
 5. Upload the zip to the mod portal.
 
 ## New Factorio versions

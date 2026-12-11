@@ -7,7 +7,7 @@ The Factorio community is flooded with low-quality AI-made mods. These must not 
 tested, checked in the real game, and every word a player reads is approved by the maintainer.
 
 **Stage:** released. **The repository is public:** every file, commit, pull request and issue is visible to anyone. A mod is
-published by the Release workflow, started by the maintainer or by a pushed tag, never by a merge. One branch and one pull request
+published by the Release workflow, started by hand by the maintainer, never by a merge. One branch and one pull request
 per change.
 
 The shared Agni Sky rules load from the workspace folder above this repository. If the section "Agni Sky: shared agreements" is
@@ -60,7 +60,7 @@ not in your context, say so and stop: do not work without them, and do not recon
 - **Releases** come from the Release workflow (it creates the tag `<mod>/v<version>`). The zip is always
   `<mod>_<version>.zip` from `info.json`. A new mod goes in the workflow's `mod` dropdown too (`tests/workflows.test.mjs`).
 - **A new Factorio version:** run `npm run api-diff -- <old> <new> <mod>`, read the mod's section of the report, then change
-  `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/ci.yml` (their major.minor must
+  `factorio_version` in `info.json` together with `FACTORIO_VERSION` in `.github/workflows/tests.yml` (their major.minor must
   match), and run `npm run verify` and both smoke variants against the new game.
 
 ## Skills and reviewers

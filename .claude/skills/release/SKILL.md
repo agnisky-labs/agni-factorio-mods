@@ -12,7 +12,7 @@ Work on a branch, `release/<mod>-<version>`, started from a freshly pulled `main
    or a new Factorio version, major for changes that break saves or remove settings. The maintainer decides.
 2. **A new Factorio version?** If `factorio_version` changes, the report from `npm run api-diff` must exist in
    `docs/factorio-updates/` and every item in the mod's section must be dealt with or explained. `FACTORIO_VERSION` in
-   `.github/workflows/ci.yml` changes with it.
+   `.github/workflows/tests.yml` changes with it.
 3. **Set it:** `npm run version -- <mod> <patch|minor|major|x.y.z>`.
 4. **The changelog:** draft one entry per change a player can notice, following `.claude/rules/writing.md`. Show the maintainer
    the exact text; change it until they approve it.
@@ -23,5 +23,5 @@ Work on a branch, `release/<mod>-<version>`, started from a freshly pulled `main
    multiplied output and the right time, with and without Space Age).
 8. **Commit** `Release <mod> <version>` on the release branch. No tag: the workflow makes it. Push the branch with `/agni:push`.
 9. **What's left for the maintainer:** merge the pull request into `main`, then on GitHub Actions, Release, Run workflow with the mod
-   picked (a dry run first if anything in the workflow changed). It tags `<mod>/v<version>`, runs CI and publishes the GitHub
+   picked (a dry run first if anything in the workflow changed). It tags `<mod>/v<version>`, runs the tests and publishes the GitHub
    Release with `<mod>_<version>.zip`. Then upload that zip to https://mods.factorio.com/.

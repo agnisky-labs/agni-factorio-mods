@@ -11,7 +11,7 @@ A mod is a folder under `mods/`; the scripts, tests and CI find it by its `info.
    the mod is on the mod portal. Check https://mods.factorio.com/mod/<name> is free. The maintainer decides.
 2. **The files**, following `mods/bulk-materials/`:
    - `info.json`: name, `"version": "0.1.0"`, title, `"author": "Agentwhisky"`, description, `factorio_version` (the one in
-     `FACTORIO_VERSION` in `.github/workflows/ci.yml`), dependencies (`"base >= 2.0.0"`, and `"? space-age >= 2.0.0"` when it
+     `FACTORIO_VERSION` in `.github/workflows/tests.yml`), dependencies (`"base >= 2.0.0"`, and `"? space-age >= 2.0.0"` when it
      changes Space Age content without needing it).
    - `changelog.txt`: one section, `Version: 0.1.0`, today's date (`DD. MM. YYYY`, day first, as in Wube's changelog), `  Features:` and its first entries.
    - `settings.lua` and `locale/en/strings.cfg` when it has settings; `data.lua` (or `control.lua` for runtime scripts).
