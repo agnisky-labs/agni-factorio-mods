@@ -9,6 +9,7 @@ What each document is for.
 | [known-issues.md](known-issues.md) | Bugs and wanted changes, logged for later |
 | [tech-debt.md](tech-debt.md) | What works but breaks a current standard |
 | [owner-actions.md](owner-actions.md) | What waits on the maintainer: settings, decisions |
+| [guides/releasing.md](guides/releasing.md) | A release of one mod: the version, the gate, the maintainer's runs |
 | [factorio-updates/](factorio-updates/) | `api-diff` reports, one per Factorio version change |
 
 ## Where each process is written down
@@ -18,7 +19,7 @@ When a process changes, every place that describes it changes in the same commit
 | Process | Written down in |
 | --- | --- |
 | Testing, the smoke run | `README.md`, `CLAUDE.md` (Commands), `package.json` |
-| A release | `README.md` (CI and releases), the `/release` skill, `.github/workflows/release.yml` |
+| A release | [guides/releasing.md](guides/releasing.md), the shared `/agni:release` skill, `.github/workflows/release.yml` |
 | A new mod | The `/new-mod` skill, `CLAUDE.md` (Invariants) |
 | A thumbnail | The `/thumbnail` skill, `scripts/lib/thumbnail.mjs` |
 | A new Factorio version | `CLAUDE.md` (Invariants), `.claude/rules/lua.md` |

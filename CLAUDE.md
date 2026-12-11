@@ -65,7 +65,7 @@ not in your context, say so and stop: do not work without them, and do not recon
 
 ## Skills and reviewers
 
-- `/release`: a release of one mod.
+- `/agni:release`: a release of one mod, following [docs/guides/releasing.md](docs/guides/releasing.md).
 - `/new-mod`: a new mod under `mods/`.
 - `/bulk-materials-add-item`: another item in Bulk Materials.
 - `/thumbnail`: a mod's thumbnail, from the maintainer's SVG, in the house style.
