@@ -53,7 +53,7 @@ something used is not approved or this section is out of date.
 
 | Name | Version | What for |
 | --- | --- | --- |
-| `@agni/dev-tools` | 1.5.0 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
+| `@agni/dev-tools` | 1.5.1 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
 | `fengari` | 0.1.5 | Runs Lua in Node, so the scripts and tests read the mods' Lua files (scripts/lib/lua.mjs) |
 | `fflate` | 0.8.3 | Zips a mod for release (scripts/lib/package.mjs) |
 | `sharp` | 0.35.6 | Makes the mods' thumbnails (npm run thumbnail) |
