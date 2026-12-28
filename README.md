@@ -8,7 +8,7 @@
 <h1 align="center">Factorio Mods</h1>
 
 <p align="center">
-  Factorio mods by Agni Sky, each one small, tested and checked in the real game.
+  Factorio mods by Agni Sky, each one small, tested, and checked in the real game.
 </p>
 
 <!-- agni-readme:badges:start -->
@@ -31,7 +31,7 @@ Factorio mods by Agni Sky. Each one does one thing, comes with tests, and is loa
 
 | Mod | Description |
 | :-- | :-- |
-| [Bulk Materials](mods/bulk-materials/README.md) | Production and speed multipliers for gears, circuits, steel, concrete and other intermediates |
+| [Bulk Materials](mods/bulk-materials/README.md) | Production and speed multipliers for gears, circuits, steel, concrete, and other intermediates |
 | [Emergency Drone Kit](mods/emergency-drone-kit/README.md) | 50 construction robots in a crate at the crash site, with a fuel-burning harness to carry them |
 
 Each version is on the [Releases](https://github.com/agnisky-labs/agni-factorio-mods/releases) page. Older zips are in
@@ -51,7 +51,7 @@ Install a mod from the game's mod browser (Mods, Install) by its name, or downlo
 
 ## Contributing
 
-Setting up, the commands and the checks: [CONTRIBUTING.md](CONTRIBUTING.md).
+Setting up, the commands, and the checks: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 

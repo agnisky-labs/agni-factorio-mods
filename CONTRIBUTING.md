@@ -11,7 +11,7 @@ npm run verify
 npm run package -- bulk-materials
 ```
 
-`npm run verify` runs the tests, the checks, every mod's zip and the audit. Lua linting (luacheck) only runs on GitHub, with the
+`npm run verify` runs the tests, the checks, every mod's zip, and the audit. Lua linting (luacheck) only runs on GitHub, with the
 tests and a load of every mod in the game, on each pull request.
 
 `npm run link -- bulk-materials` links the mod folder into `%APPDATA%\Factorio\mods` so the game loads it straight from here.
@@ -29,8 +29,8 @@ every mod. `art/<mod>/thumbnail.json` can set the icon's `size` and nudge it wit
    to `changelog.txt`.
 2. Fill in the changelog, then `npm run verify`.
 3. Commit and merge to main.
-4. On GitHub, Actions, Release, Run workflow, and pick the mod. It tags `bulk-materials/v<version>`, runs the checks and
-   creates the release with `bulk-materials_<version>.zip`. Tick dry run to check everything without releasing.
+4. On GitHub, Actions, Release, Run workflow, and pick the mod. It tags `bulk-materials/v<version>`, runs the checks, and
+   creates the release with `bulk-materials_<version>.zip`. Select dry run to check everything without releasing.
 5. Upload the zip to the mod portal.
 
 The full steps: [docs/guides/releasing.md](docs/guides/releasing.md).
@@ -45,7 +45,7 @@ from the API docs and the game's changelog, starting with the ones that touch wh
 
 Everything the project installs or runs from outside, and why. **A new one needs approval first:** the list is
 `.claude/approved.json`. This section is written from that list by `npm run packages`, and `npm run check` fails when
-something used is not approved or this section is out of date.
+something used isn't approved or this section is out of date.
 
 <!-- agni-approved:start -->
 
@@ -53,7 +53,7 @@ something used is not approved or this section is out of date.
 
 | Name | Version | What for |
 | --- | --- | --- |
-| `@agni/dev-tools` | 1.8.2 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
+| `@agni/dev-tools` | 1.14.1 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
 | `fengari` | 0.1.5 | Runs Lua in Node, so the scripts and tests read the mods' Lua files (scripts/lib/lua.mjs) |
 | `fflate` | 0.8.3 | Zips a mod for release (scripts/lib/package.mjs) |
 | `sharp` | 0.35.6 | Makes the mods' thumbnails (npm run thumbnail) |
@@ -73,7 +73,7 @@ something used is not approved or this section is out of date.
 
 | Name | Version | What for |
 | --- | --- | --- |
-| `agni@agni-workspace` |  | The shared skills, reviewers and session checks, from the agni-workspace repository |
+| `agni@agni-workspace` |  | The shared skills, reviewers, and session checks, from the agni-workspace repository |
 | `node` |  | Runs the shared scripts and hooks, and JavaScript tooling |
 
 <!-- agni-approved:end -->
