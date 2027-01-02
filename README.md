@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/agnisky-labs/agni-factorio-mods/actions/workflows/tests.yml"><img src="https://github.com/agnisky-labs/agni-factorio-mods/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <img src="https://img.shields.io/badge/license-all%20rights%20reserved-64748b" alt="License: all rights reserved">
-  <img src="https://img.shields.io/badge/stage-released-2e7d32" alt="Stage: released">
+  <img src="https://img.shields.io/badge/status-released-2e7d32" alt="Status: released">
 </p>
 <!-- agni-readme:badges:end -->
 

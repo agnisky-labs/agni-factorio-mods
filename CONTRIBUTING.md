@@ -53,9 +53,9 @@ something used isn't approved or this section is out of date.
 
 | Name | Version | What for |
 | --- | --- | --- |
-| `@agni/dev-tools` | 1.14.1 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
+| `@agni/dev-tools` | 1.16.0 | The shared check scripts, from the workspace's release on downloads.agnisky.com |
 | `fengari` | 0.1.5 | Runs Lua in Node, so the scripts and tests read the mods' Lua files (scripts/lib/lua.mjs) |
-| `fflate` | 0.8.3 | Zips a mod for release (scripts/lib/package.mjs) |
+| `fflate` | 0.8.4 | Zips a mod for release (scripts/lib/package.mjs) |
 | `sharp` | 0.35.6 | Makes the mods' thumbnails (npm run thumbnail) |
 
 **GitHub Actions:**
@@ -64,7 +64,7 @@ something used isn't approved or this section is out of date.
 | --- | --- | --- |
 | `actions/cache` | v6.1.0 | Keeps the downloaded Factorio headless server between smoke-test runs |
 | `actions/checkout` | v7.0.1 | Checks out the repository in CI |
-| `actions/setup-node` | v7.1.0 | Installs Node in CI |
+| `actions/setup-node` | v7.2.0 | Installs Node in CI |
 | `actions/upload-artifact` | v7.0.2 | Keeps the packaged mods' zips from a CI or release run |
 | `leafo/gh-actions-lua` | v13.1.0 | Installs Lua 5.2 on the runner, for luacheck |
 | `leafo/gh-actions-luarocks` | v6.1.1 | Installs LuaRocks on the runner, to install luacheck |
